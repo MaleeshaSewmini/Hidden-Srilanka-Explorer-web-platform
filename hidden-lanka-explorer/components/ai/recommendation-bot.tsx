@@ -14,6 +14,8 @@ import {
   BookmarkCheck,
   ArrowUpRight,
   ChevronDown,
+  Maximize2,
+  Minimize2,
 } from "lucide-react";
 import { useTrip } from "@/lib/trip-context";
 import type {
@@ -102,13 +104,17 @@ function PlaceCard({
   place,
   inTrip,
   onToggle,
+  expanded = false,
 }: {
   place: PlaceRecommendation;
   inTrip: boolean;
   onToggle?: () => void;
+  expanded?: boolean;
 }) {
   return (
-    <article className="w-[240px] shrink-0 snap-start overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm transition hover:shadow-md">
+    <article
+      className={`${expanded ? "w-full" : "w-[240px] shrink-0"} snap-start overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm transition hover:shadow-md`}
+    >
       <div className="relative h-32 w-full bg-zinc-100">
         {place.image ? (
           <Image
@@ -241,6 +247,7 @@ function PlaceCard({
 
 export default function RecommendationBot() {
   const [isOpen, setIsOpen] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -272,6 +279,17 @@ export default function RecommendationBot() {
       messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }
   }, [messages, isOpen, isLoading]);
+
+  useEffect(() => {
+    if (!isExpanded) return;
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsExpanded(false);
+    };
+
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
+  }, [isExpanded]);
 
   // Auto-grow the composer textarea
   useEffect(() => {
@@ -406,7 +424,11 @@ export default function RecommendationBot() {
           role="dialog"
           aria-label="Lanka AI Guide"
           style={{ fontFamily: FONT_STACK }}
-          className="fixed inset-x-3 bottom-3 z-[9995] flex h-[680px] max-h-[90vh] w-auto flex-col overflow-hidden rounded-3xl border border-zinc-200 bg-white text-zinc-900 shadow-[0_24px_80px_rgba(0,0,0,0.22)] sm:inset-auto sm:bottom-6 sm:left-6 sm:w-[440px]"
+          className={`fixed z-[9995] flex flex-col overflow-hidden border border-zinc-200 bg-white text-zinc-900 shadow-[0_24px_80px_rgba(0,0,0,0.22)] transition-[inset,width,height,border-radius] duration-200 ${
+            isExpanded
+              ? "inset-3 h-[calc(100dvh-24px)] w-auto rounded-2xl sm:inset-6 sm:h-[calc(100dvh-48px)]"
+              : "inset-x-3 bottom-3 h-[680px] max-h-[90vh] w-auto rounded-3xl sm:inset-auto sm:bottom-6 sm:left-6 sm:w-[440px]"
+          }`}
         >
           {/* Header */}
           <header className="flex items-center justify-between px-4 py-3.5">
@@ -421,6 +443,16 @@ export default function RecommendationBot() {
             <div className="flex items-center gap-0.5">
               <button
                 type="button"
+                onClick={() => setIsExpanded((expanded) => !expanded)}
+                title={isExpanded ? "Restore AI Guide" : "Maximize AI Guide"}
+                aria-label={isExpanded ? "Restore AI Guide" : "Maximize AI Guide"}
+                aria-pressed={isExpanded}
+                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600"
+              >
+                {isExpanded ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
+              </button>
+              <button
+                type="button"
                 onClick={resetChat}
                 title="New chat"
                 aria-label="Start a new chat"
@@ -430,7 +462,10 @@ export default function RecommendationBot() {
               </button>
               <button
                 type="button"
-                onClick={() => setIsOpen(false)}
+                onClick={() => {
+                  setIsExpanded(false);
+                  setIsOpen(false);
+                }}
                 aria-label="Close AI Guide"
                 className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600"
               >
@@ -464,11 +499,18 @@ export default function RecommendationBot() {
 
                     {msg.places && msg.places.length > 0 && (
                       <div className="-mr-4 mt-4">
-                        <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 pr-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                        <div
+                          className={
+                            isExpanded
+                              ? "grid grid-cols-1 gap-3 pb-2 pr-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+                              : "flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 pr-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                          }
+                        >
                           {msg.places.map((place) => (
                             <PlaceCard
                               key={place.id}
                               place={place}
+                              expanded={isExpanded}
                               inTrip={tripContext?.isPlaceInTrip(place.id) || false}
                               onToggle={
                                 tripContext ? () => tripContext.toggleTrip(place.id) : undefined
