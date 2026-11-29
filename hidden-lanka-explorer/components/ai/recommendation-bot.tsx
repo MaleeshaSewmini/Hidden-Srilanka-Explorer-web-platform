@@ -6,15 +6,14 @@ import Link from "next/link";
 import {
   Sparkles,
   X,
-  Send,
+  ArrowUp,
   RotateCcw,
-  Compass,
   MapPin,
   Star,
   Bookmark,
-  Check,
-  ExternalLink,
-  Bot,
+  BookmarkCheck,
+  ArrowUpRight,
+  ChevronDown,
 } from "lucide-react";
 import { useTrip } from "@/lib/trip-context";
 import type {
@@ -31,8 +30,11 @@ type Message = {
   timestamp: string;
 };
 
-/* Modern classic type: Arial everywhere, pure black text */
-const FONT_STACK = 'Arial, "Helvetica Neue", Helvetica, sans-serif';
+const FONT_STACK =
+  'Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+
+const now = () =>
+  new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -76,12 +78,166 @@ function isRecommendationResponse(value: unknown): value is RecommendationRespon
 }
 
 const SUGGESTED_PROMPTS = [
-  "🌊 Quiet hidden beaches with gentle waves",
-  "💧 Secret waterfalls with natural swimming pools",
-  "🥾 Best offbeat day hikes in the Central Highlands",
-  "🛕 Ancient sacred ruins deep in the forest",
-  "🐘 Best place to spot wildlife without crowded jeeps",
+  { icon: "🌊", label: "Quiet hidden beaches", sub: "with gentle waves" },
+  { icon: "💧", label: "Secret waterfalls", sub: "with natural swimming pools" },
+  { icon: "🥾", label: "Offbeat day hikes", sub: "in the Central Highlands" },
+  { icon: "🛕", label: "Ancient sacred ruins", sub: "deep in the forest" },
+  { icon: "🐘", label: "Spot wildlife", sub: "without crowded jeeps" },
 ];
+
+/* Small gradient avatar used for every AI message */
+function AiAvatar({ size = 28 }: { size?: number }) {
+  return (
+    <div
+      aria-hidden
+      style={{ width: size, height: size }}
+      className="flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-teal-500 to-emerald-700 text-white shadow-sm"
+    >
+      <Sparkles size={size * 0.5} />
+    </div>
+  );
+}
+
+function PlaceCard({
+  place,
+  inTrip,
+  onToggle,
+}: {
+  place: PlaceRecommendation;
+  inTrip: boolean;
+  onToggle?: () => void;
+}) {
+  return (
+    <article className="w-[240px] shrink-0 snap-start overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm transition hover:shadow-md">
+      <div className="relative h-32 w-full bg-zinc-100">
+        {place.image ? (
+          <Image
+            src={place.image}
+            alt={place.name}
+            fill
+            unoptimized
+            sizes="240px"
+            className="object-cover"
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center text-zinc-400">
+            <MapPin size={28} aria-hidden />
+          </div>
+        )}
+
+        {place.category && (
+          <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2.5 py-1 text-xs font-medium text-zinc-800 backdrop-blur">
+            {place.category}
+          </span>
+        )}
+
+        {place.rating !== null && (
+          <span className="absolute right-2 top-2 flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-xs font-medium text-zinc-800 backdrop-blur">
+            <Star size={12} className="fill-amber-400 text-amber-400" />
+            {place.rating.toFixed(1)}
+            {place.reviews !== null && place.reviews > 0 && (
+              <span className="font-normal text-zinc-500">({place.reviews})</span>
+            )}
+          </span>
+        )}
+      </div>
+
+      <div className="space-y-2.5 p-3.5">
+        <div>
+          <h4 className="text-[15px] font-semibold leading-snug text-zinc-900">
+            {place.name}
+          </h4>
+          {place.district && (
+            <p className="mt-0.5 flex items-center gap-1 text-xs text-zinc-500">
+              <MapPin size={12} aria-hidden />
+              {place.district}
+            </p>
+          )}
+        </div>
+
+        {place.description && (
+          <p className="line-clamp-3 text-[13px] leading-relaxed text-zinc-600">
+            {place.description}
+          </p>
+        )}
+
+        {(place.difficulty || place.season) && (
+          <div className="flex flex-wrap gap-1.5">
+            {place.difficulty && (
+              <span className="rounded-md bg-zinc-100 px-2 py-1 text-xs text-zinc-700">
+                {place.difficulty}
+              </span>
+            )}
+            {place.season && (
+              <span className="rounded-md bg-zinc-100 px-2 py-1 text-xs text-zinc-700">
+                Best: {place.season}
+              </span>
+            )}
+          </div>
+        )}
+
+        {place.matchReason && (
+          <p className="rounded-lg bg-teal-50 px-2.5 py-2 text-xs leading-relaxed text-teal-900">
+            {place.matchReason}
+          </p>
+        )}
+
+        {(place.safetyTips || place.insiderTip) && (
+          <details className="group text-xs text-zinc-600">
+            <summary className="flex cursor-pointer list-none items-center gap-1 font-medium text-zinc-700 hover:text-zinc-900 [&::-webkit-details-marker]:hidden">
+              Tips &amp; safety
+              <ChevronDown
+                size={14}
+                className="transition group-open:rotate-180"
+                aria-hidden
+              />
+            </summary>
+            <div className="mt-2 space-y-2 leading-relaxed">
+              {place.insiderTip && (
+                <p>
+                  <span className="font-semibold text-zinc-800">Local tip:</span>{" "}
+                  {place.insiderTip}
+                </p>
+              )}
+              {place.safetyTips && (
+                <p>
+                  <span className="font-semibold text-zinc-800">Safety:</span>{" "}
+                  {place.safetyTips}
+                </p>
+              )}
+            </div>
+          </details>
+        )}
+
+        <div className="flex items-center gap-2 pt-1">
+          <Link
+            href={`/places/${encodeURIComponent(place.slug)}`}
+            className="inline-flex flex-1 items-center justify-center gap-1 rounded-full border border-zinc-200 px-3 py-2 text-[13px] font-medium text-zinc-800 transition hover:bg-zinc-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600"
+          >
+            View place
+            <ArrowUpRight size={14} aria-hidden />
+          </Link>
+
+          {onToggle && (
+            <button
+              type="button"
+              onClick={onToggle}
+              aria-pressed={inTrip}
+              aria-label={inTrip ? `Remove ${place.name} from trip` : `Save ${place.name} to trip`}
+              className={`flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600 ${
+                inTrip
+                  ? "bg-teal-600 text-white hover:bg-teal-700"
+                  : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
+              }`}
+            >
+              {inTrip ? <BookmarkCheck size={16} /> : <Bookmark size={16} />}
+            </button>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
 
 export default function RecommendationBot() {
   const [isOpen, setIsOpen] = useState(false);
@@ -89,6 +245,7 @@ export default function RecommendationBot() {
   const [isLoading, setIsLoading] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // Hook into trip context for saving places
   const tripContext = useTrip();
@@ -99,8 +256,8 @@ export default function RecommendationBot() {
       {
         id: "welcome",
         sender: "ai",
-        text: "Ayubowan! 🙏 I'm your Lanka AI Guide, specialized in discovering Sri Lanka's untold places, secluded waterfalls, secret beaches, and mountain trails.\n\nTell me your travel style, region, or who you're traveling with — or click a suggestion below!",
-        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        text: "Ayubowan! 🙏 I'm your Lanka AI Guide, specialized in discovering Sri Lanka's untold places, secluded waterfalls, secret beaches, and mountain trails.\n\nTell me your travel style, region, or who you're traveling with — or pick a suggestion below.",
+        timestamp: now(),
       },
     ]);
 
@@ -116,6 +273,14 @@ export default function RecommendationBot() {
     }
   }, [messages, isOpen, isLoading]);
 
+  // Auto-grow the composer textarea
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 128)}px`;
+  }, [input, isOpen]);
+
   const handleSend = async (userPrompt?: string) => {
     const textToSend = (userPrompt || input).trim();
     if (!textToSend || isLoading) return;
@@ -123,8 +288,8 @@ export default function RecommendationBot() {
     const userMessage: Message = {
       id: `user-${Date.now()}`,
       sender: "user",
-      text: textToSend.trim(),
-      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      text: textToSend,
+      timestamp: now(),
     };
 
     setMessages((prev) => [...prev, userMessage]);
@@ -164,7 +329,7 @@ export default function RecommendationBot() {
           sender: "ai",
           text: data.reply,
           places: data.places.filter((place) => recommendedIds.has(place.id)),
-          timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          timestamp: now(),
         };
         setMessages((prev) => [...prev, aiMessage]);
       } else {
@@ -184,7 +349,7 @@ export default function RecommendationBot() {
             error instanceof Error
               ? error.message
               : "The recommendation service is temporarily unavailable. Please try again.",
-          timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          timestamp: now(),
         },
       ]);
     } finally {
@@ -198,15 +363,24 @@ export default function RecommendationBot() {
         id: "welcome-reset",
         sender: "ai",
         text: "Ayubowan! 🙏 Chat reset. Where in Sri Lanka would you like to explore next?",
-        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        timestamp: now(),
       },
     ]);
   };
 
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      handleSend();
+    }
+  };
+
+  const canSend = input.trim().length > 0 && !isLoading;
+
   return (
     <>
       {/* ========================================================
-          FLOATING AI BUTTON
+          FLOATING LAUNCHER
       ======================================================== */}
       {!isOpen && (
         <button
@@ -215,275 +389,176 @@ export default function RecommendationBot() {
           aria-label="Open AI Travel Guide"
           title="Ask Lanka AI Guide"
           style={{ fontFamily: FONT_STACK }}
-          className="fixed bottom-6 left-6 z-[9990] flex cursor-pointer items-center gap-3 rounded-full border-2 border-black bg-white px-5 py-3.5 text-black shadow-[0_6px_20px_rgba(0,0,0,0.18)] transition duration-200 hover:bg-black hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black active:scale-95"
+          className="fixed bottom-6 left-6 z-[9990] flex cursor-pointer items-center gap-2.5 rounded-full bg-zinc-900 py-3 pl-3 pr-5 text-white shadow-[0_8px_30px_rgba(0,0,0,0.25)] transition duration-200 hover:-translate-y-0.5 hover:bg-zinc-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500 active:scale-95"
         >
-          <Sparkles size={20} aria-hidden />
-          <span className="text-base font-bold">Ask AI Guide</span>
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-teal-400 to-emerald-600">
+            <Sparkles size={16} aria-hidden />
+          </span>
+          <span className="text-[15px] font-medium">Ask AI Guide</span>
         </button>
       )}
 
       {/* ========================================================
-          AI CHAT DRAWER / POPUP
+          CHAT PANEL
       ======================================================== */}
       {isOpen && (
         <div
+          role="dialog"
+          aria-label="Lanka AI Guide"
           style={{ fontFamily: FONT_STACK }}
-          className="fixed inset-x-3 bottom-3 z-[9995] flex h-[680px] max-h-[90vh] w-auto flex-col overflow-hidden rounded-2xl border-2 border-black bg-white text-black shadow-[0_16px_48px_rgba(0,0,0,0.28)] sm:inset-auto sm:bottom-6 sm:left-6 sm:w-[460px]"
+          className="fixed inset-x-3 bottom-3 z-[9995] flex h-[680px] max-h-[90vh] w-auto flex-col overflow-hidden rounded-3xl border border-zinc-200 bg-white text-zinc-900 shadow-[0_24px_80px_rgba(0,0,0,0.22)] sm:inset-auto sm:bottom-6 sm:left-6 sm:w-[440px]"
         >
           {/* Header */}
-          <div className="flex items-center justify-between border-b-2 border-black bg-white px-5 py-4 text-black">
+          <header className="flex items-center justify-between px-4 py-3.5">
             <div className="flex items-center gap-3">
-              <div className="relative flex h-11 w-11 items-center justify-center rounded-full border-2 border-black bg-white text-black">
-                <Bot size={24} />
-                <span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-white bg-black" />
-              </div>
-              <div>
-                <h3 className="flex items-center gap-1.5 text-xl font-bold text-black">
-                  Lanka AI Guide
-                  <Sparkles size={16} className="text-black" />
-                </h3>
-                <p className="text-sm text-black">Hidden Sri Lanka explorer</p>
+              <AiAvatar size={36} />
+              <div className="leading-tight">
+                <h3 className="text-[15px] font-semibold text-zinc-900">Lanka AI Guide</h3>
+                <p className="text-xs text-zinc-500">Hidden Sri Lanka explorer</p>
               </div>
             </div>
 
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-0.5">
               <button
                 type="button"
                 onClick={resetChat}
-                title="Restart chat"
-                aria-label="Restart chat"
-                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-black transition hover:bg-black hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-black"
+                title="New chat"
+                aria-label="Start a new chat"
+                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600"
               >
-                <RotateCcw size={18} />
+                <RotateCcw size={17} />
               </button>
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
                 aria-label="Close AI Guide"
-                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-black transition hover:bg-black hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-black"
+                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600"
               >
-                <X size={20} />
+                <X size={19} />
               </button>
             </div>
-          </div>
+          </header>
 
-          {/* Messages Area */}
-          <div className="flex-1 space-y-5 overflow-y-auto bg-[#f5f5f5] p-4 text-base text-black">
-            {messages.map((msg) => (
-              <div
-                key={msg.id}
-                className={`flex flex-col ${
-                  msg.sender === "user" ? "items-end" : "items-start"
-                }`}
-              >
-                {/* Bubble */}
-                <div
-                  className={`max-w-[92%] rounded-2xl border p-4 text-base leading-relaxed text-black ${
-                    msg.sender === "user"
-                      ? "rounded-br-sm border-black bg-[#e4e4e4]"
-                      : "rounded-bl-sm border-[#c8c8c8] bg-white"
-                  }`}
-                >
-                  <div className="whitespace-pre-line text-base text-black">{msg.text}</div>
-
-                  {/* Recommendation Cards if attached */}
-                  {msg.places && msg.places.length > 0 && (
-                    <div className="mt-4 space-y-3 border-t border-black pt-3">
-                      <span className="block text-base font-bold text-black">
-                        Recommended places
-                      </span>
-
-                      {msg.places.map((place) => {
-                        const inTrip = tripContext?.isPlaceInTrip(place.id) || false;
-
-                        return (
-                          <div
-                            key={place.id}
-                            className="group flex flex-col overflow-hidden rounded-xl border border-black bg-white transition hover:shadow-md"
-                          >
-                            <div className="relative h-36 w-full overflow-hidden bg-[#e4e4e4]">
-                              {place.image ? (
-                                <Image
-                                  src={place.image}
-                                  alt={place.name}
-                                  fill
-                                  unoptimized
-                                  className="object-cover transition-transform duration-500 group-hover:scale-105"
-                                />
-                              ) : (
-                                <div className="flex h-full items-center justify-center bg-[#e4e4e4] text-black">
-                                  <MapPin size={28} aria-hidden />
-                                </div>
-                              )}
-
-                              {place.category && (
-                                <div className="absolute left-2 top-2 flex gap-1.5">
-                                  <span className="rounded-full border border-black bg-white px-2.5 py-1 text-sm font-bold text-black">
-                                    {place.category}
-                                  </span>
-                                </div>
-                              )}
-
-                              {place.rating !== null && (
-                                <div className="absolute right-2 top-2 flex items-center gap-1 rounded-full border border-black bg-white px-2.5 py-1 text-sm font-bold text-black">
-                                  <Star size={13} className="fill-black text-black" />
-                                  {place.rating.toFixed(1)}
-                                  {place.reviews !== null && place.reviews > 0 && (
-                                    <span className="font-normal">({place.reviews})</span>
-                                  )}
-                                </div>
-                              )}
-
-                              {place.district && (
-                                <div className="absolute bottom-2 left-2 flex items-center gap-1 rounded-full border border-black bg-white px-2.5 py-1 text-sm font-medium text-black">
-                                  <MapPin size={13} className="text-black" />
-                                  {place.district}
-                                </div>
-                              )}
-                            </div>
-
-                            <div className="p-4">
-                              <h4 className="text-lg font-bold text-black">{place.name}</h4>
-
-                              {place.description && (
-                                <p className="mt-1.5 text-base leading-normal text-black line-clamp-3">
-                                  {place.description}
-                                </p>
-                              )}
-
-                              {(place.difficulty || place.season) && (
-                                <p className="mt-2 text-sm text-black">
-                                  {[
-                                    place.difficulty && `Difficulty: ${place.difficulty}`,
-                                    place.season && `Best season: ${place.season}`,
-                                  ]
-                                    .filter(Boolean)
-                                    .join(" · ")}
-                                </p>
-                              )}
-
-                              {place.safetyTips && (
-                                <p className="mt-2 text-sm text-black line-clamp-3">
-                                  <span className="font-bold">Safety information:</span>{" "}
-                                  {place.safetyTips}
-                                </p>
-                              )}
-
-                              {place.insiderTip && (
-                                <p className="mt-2 text-sm text-black line-clamp-3">
-                                  <span className="font-bold">Local tip:</span> {place.insiderTip}
-                                </p>
-                              )}
-
-                              {place.matchReason && (
-                                <p className="mt-2 flex items-start gap-1.5 text-sm font-medium text-black">
-                                  <span aria-hidden>💡</span>
-                                  <span>{place.matchReason}</span>
-                                </p>
-                              )}
-
-                              <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#c8c8c8] pt-3">
-                                <Link
-                                  href={`/places/${encodeURIComponent(place.slug)}`}
-                                  className="inline-flex items-center gap-1.5 text-base font-bold text-black underline underline-offset-4 hover:no-underline"
-                                >
-                                  View on Places
-                                  <ExternalLink size={15} />
-                                </Link>
-
-                                {tripContext && (
-                                  <button
-                                    type="button"
-                                    onClick={() => tripContext.toggleTrip(place.id)}
-                                    className={`flex cursor-pointer items-center gap-1.5 rounded-lg border border-black px-3.5 py-2 text-base font-bold transition ${
-                                      inTrip
-                                        ? "bg-black text-white"
-                                        : "bg-white text-black hover:bg-[#e4e4e4]"
-                                    }`}
-                                  >
-                                    {inTrip ? (
-                                      <>
-                                        <Check size={15} />
-                                        In Trip
-                                      </>
-                                    ) : (
-                                      <>
-                                        <Bookmark size={15} />
-                                        Save
-                                      </>
-                                    )}
-                                  </button>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
+          {/* Messages */}
+          <div
+            role="log"
+            aria-live="polite"
+            className="flex-1 space-y-6 overflow-y-auto px-4 pb-4 pt-2"
+          >
+            {messages.map((msg) =>
+              msg.sender === "user" ? (
+                /* User message: soft right-aligned bubble */
+                <div key={msg.id} className="flex justify-end">
+                  <div className="max-w-[85%] whitespace-pre-line rounded-3xl rounded-br-lg bg-zinc-100 px-4 py-2.5 text-[15px] leading-relaxed text-zinc-900">
+                    {msg.text}
+                  </div>
                 </div>
+              ) : (
+                /* AI message: avatar + plain text, no bubble */
+                <div key={msg.id} className="flex items-start gap-3">
+                  <AiAvatar />
+                  <div className="min-w-0 flex-1 pt-0.5">
+                    <div className="whitespace-pre-line text-[15px] leading-relaxed text-zinc-800">
+                      {msg.text}
+                    </div>
 
-                <span className="mt-1 px-1 text-sm text-black">{msg.timestamp}</span>
-              </div>
-            ))}
+                    {msg.places && msg.places.length > 0 && (
+                      <div className="-mr-4 mt-4">
+                        <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 pr-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                          {msg.places.map((place) => (
+                            <PlaceCard
+                              key={place.id}
+                              place={place}
+                              inTrip={tripContext?.isPlaceInTrip(place.id) || false}
+                              onToggle={
+                                tripContext ? () => tripContext.toggleTrip(place.id) : undefined
+                              }
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )
+            )}
 
-            {/* Loading Indicator */}
+            {/* Typing indicator */}
             {isLoading && (
-              <div className="flex w-fit items-center gap-2.5 rounded-2xl border border-[#c8c8c8] bg-white p-3.5 text-black">
-                <Compass size={20} className="animate-spin text-black" />
-                <span className="text-base text-black">Lanka AI is scouting hidden spots...</span>
+              <div className="flex items-center gap-3" aria-label="Lanka AI is thinking">
+                <AiAvatar />
+                <div className="flex items-center gap-1.5 rounded-full bg-zinc-100 px-4 py-3">
+                  <span className="h-2 w-2 animate-bounce rounded-full bg-zinc-400 [animation-delay:-0.3s]" />
+                  <span className="h-2 w-2 animate-bounce rounded-full bg-zinc-400 [animation-delay:-0.15s]" />
+                  <span className="h-2 w-2 animate-bounce rounded-full bg-zinc-400" />
+                </div>
+              </div>
+            )}
+
+            {/* Suggestions (shown only at the start of a chat) */}
+            {messages.length <= 1 && !isLoading && (
+              <div className="grid grid-cols-1 gap-2 pl-10 sm:grid-cols-2">
+                {SUGGESTED_PROMPTS.map((prompt) => (
+                  <button
+                    key={prompt.label}
+                    type="button"
+                    onClick={() => handleSend(`${prompt.label} ${prompt.sub}`)}
+                    className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-zinc-200 bg-white p-3 text-left transition hover:border-zinc-300 hover:bg-zinc-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600"
+                  >
+                    <span className="text-lg leading-none" aria-hidden>
+                      {prompt.icon}
+                    </span>
+                    <span className="text-[13px] leading-snug">
+                      <span className="block font-medium text-zinc-900">{prompt.label}</span>
+                      <span className="block text-zinc-500">{prompt.sub}</span>
+                    </span>
+                  </button>
+                ))}
               </div>
             )}
 
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Quick suggestions if few messages */}
-          {messages.length <= 2 && (
-            <div className="border-t border-black bg-white px-3 py-3">
-              <span className="mb-2 block text-base font-bold text-black">Suggested questions</span>
-              <div className="flex flex-wrap gap-2">
-                {SUGGESTED_PROMPTS.map((prompt) => (
-                  <button
-                    key={prompt}
-                    type="button"
-                    onClick={() => handleSend(prompt)}
-                    className="cursor-pointer rounded-full border border-black bg-white px-3.5 py-2 text-left text-sm font-medium text-black transition hover:bg-black hover:text-white"
-                  >
-                    {prompt}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Input Footer */}
+          {/* Composer */}
           <form
             onSubmit={(e) => {
               e.preventDefault();
               handleSend();
             }}
-            className="flex items-center gap-2 border-t-2 border-black bg-white p-3"
+            className="px-3 pb-3 pt-1"
           >
-            <input
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              maxLength={1000}
-              placeholder="Ask: '3 days in Ella', 'Secret waterfalls'..."
-              style={{ fontFamily: FONT_STACK }}
-              className="flex-1 rounded-full border border-black bg-white px-5 py-3 text-base text-black outline-none placeholder:text-[#555] focus:ring-2 focus:ring-black"
-              disabled={isLoading}
-            />
+            <div className="flex items-end gap-2 rounded-3xl border border-zinc-200 bg-zinc-50 py-2 pl-4 pr-2 shadow-sm transition focus-within:border-teal-600 focus-within:bg-white focus-within:ring-4 focus-within:ring-teal-600/10">
+              <textarea
+                ref={textareaRef}
+                rows={1}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={handleKeyDown}
+                maxLength={1000}
+                placeholder="Ask about places, trips, hidden gems..."
+                aria-label="Message Lanka AI Guide"
+                style={{ fontFamily: FONT_STACK }}
+                className="max-h-32 flex-1 resize-none bg-transparent py-1.5 text-[15px] leading-relaxed text-zinc-900 outline-none placeholder:text-zinc-400 disabled:opacity-60"
+                disabled={isLoading}
+              />
 
-            <button
-              type="submit"
-              disabled={!input.trim() || isLoading}
-              aria-label="Send message"
-              className="flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-black text-white transition hover:bg-[#333] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <Send size={18} />
-            </button>
+              <button
+                type="submit"
+                disabled={!canSend}
+                aria-label="Send message"
+                className={`flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 active:scale-95 disabled:cursor-not-allowed ${
+                  canSend
+                    ? "bg-teal-600 text-white hover:bg-teal-700"
+                    : "bg-zinc-200 text-zinc-400"
+                }`}
+              >
+                <ArrowUp size={18} strokeWidth={2.5} />
+              </button>
+            </div>
+            <p className="mt-2 text-center text-[11px] text-zinc-400">
+              AI can make mistakes. Check details before you travel.
+            </p>
           </form>
         </div>
       )}
