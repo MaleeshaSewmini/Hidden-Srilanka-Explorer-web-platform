@@ -5,6 +5,7 @@ import "leaflet/dist/leaflet.css";
 import "./globals.css";
 
 import { TripProvider } from "@/lib/trip-context";
+import Preloader from "@/components/Home/preloader";
 import Navbar from "@/components/layout/navbar";
 import Breadcrumbs from "@/components/layout/breadcrumbs";
 import Footer from "@/components/layout/footer";
@@ -35,6 +36,7 @@ export default function RootLayout({
     <html lang="en" className={`${display.variable} ${outfit.variable}`}>
       <body>
         <TripProvider>
+          <Preloader />
           <Navbar />
           <Breadcrumbs />
           <main>{children}</main>
