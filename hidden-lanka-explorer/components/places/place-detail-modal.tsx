@@ -1,36 +1,19 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import Image from "next/image";
 import {
   X,
   MapPin,
-  Compass,
-  Calendar,
-  Clock,
-  Sparkles,
-  Shield,
-  AlertTriangle,
-  Car,
-  Footprints,
-  Tag,
-  Share2,
-  Bookmark,
+  Navigation,
+  Star,
   Heart,
-  CheckCircle2,
-  ExternalLink,
+  Bookmark,
+  BadgeCheck,
+  TriangleAlert,
+  ShieldCheck,
+  Lightbulb,
 } from "lucide-react";
-
-const CATEGORY_EMOJIS: Record<string, string> = {
-  nature: "🌿",
-  temples: "🛕",
-  beaches: "🏝️",
-  wildlife: "🐘",
-  waterfalls: "💧",
-  ruins: "🏛️",
-  villages: "🏡",
-  caves: "⛰️",
-};
 
 export type PlaceDetail = {
   id: string;
@@ -96,6 +79,52 @@ function formatList(value: unknown): string[] {
   return [String(value)];
 }
 
+/** Splits multi-line text into clean bullet items (strips "-", "•", "*", "1." prefixes) */
+function toBullets(value?: string | null): string[] {
+  if (!value) return [];
+  return value
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^\s*(?:[-•*]|\d+[.)])\s*/, "").trim())
+    .filter(Boolean);
+}
+
+function BulletList({ items }: { items: string[] }) {
+  return (
+    <ul className="list-disc space-y-1.5 pl-5 marker:text-black">
+      {items.map((item, i) => (
+        <li key={i} className="pl-1">
+          {item}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** One label + value pair used in the facts list */
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="py-3 sm:px-4 sm:first:pl-0">
+      <dt className="text-sm text-neutral-700">{label}</dt>
+      <dd className="mt-0.5 text-base font-semibold text-black">{value}</dd>
+    </div>
+  );
+}
+
+function Section({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section>
+      <h3 className="text-lg font-bold text-black">{title}</h3>
+      <div className="mt-2">{children}</div>
+    </section>
+  );
+}
+
 export default function PlaceDetailModal({
   place,
   isOpen,
@@ -105,433 +134,340 @@ export default function PlaceDetailModal({
   isLiked = false,
   inTrip = false,
 }: PlaceDetailModalProps) {
-  // Close on Escape key press
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  // Escape to close, lock page scroll, move focus into the dialog
   useEffect(() => {
+    if (!isOpen) return;
+
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        onClose();
-      }
+      if (e.key === "Escape") onClose();
     }
 
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-      window.addEventListener("keydown", handleKeyDown);
-    } else {
-      document.body.style.overflow = "unset";
-    }
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKeyDown);
+    closeRef.current?.focus();
 
     return () => {
-      document.body.style.overflow = "unset";
+      document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
+      previouslyFocused?.focus?.();
     };
   }, [isOpen, onClose]);
 
   if (!isOpen || !place) return null;
 
-  // Only use image if user uploaded one. NO Unsplash fallback!
-  const rawImage =
-    place.hero_image_url ||
-    place.image_url ||
-    place.image ||
-    null;
+  const rawImage = place.hero_image_url || place.image_url || place.image || null;
+  const hasImage = typeof rawImage === "string" && rawImage.trim().length > 0;
 
-  const hasImage = Boolean(rawImage && typeof rawImage === "string" && rawImage.trim().length > 0);
+  const rating = place.rating ?? place.rating_avg ?? null;
+  const reviewCount = place.reviews ?? place.rating_count ?? 0;
 
-  const categoryName = place.category || "Hidden Gem";
-  const categoryKey = categoryName.toLowerCase();
-  const categoryEmoji = CATEGORY_EMOJIS[categoryKey] || "🌿";
+  const hasCoords = place.latitude != null && place.longitude != null;
+  const googleMapsUrl = hasCoords
+    ? `https://www.google.com/maps?q=${place.latitude},${place.longitude}`
+    : null;
 
-  const seasonText = place.best_season || place.season || "Year-Round";
-  const distanceText = place.distance_from_colombo
-    ? `${place.distance_from_colombo} km from Colombo`
-    : place.distance || null;
+  const locationLine = [
+    place.nearest_town,
+    place.district ? `${place.district} District` : null,
+    place.distance_from_colombo
+      ? `${place.distance_from_colombo} km from Colombo`
+      : place.distance,
+  ]
+    .filter(Boolean)
+    .join(", ");
 
-  const activitiesList = formatList(place.activities);
-  const transportList = formatList(place.transport);
+  const activities = formatList(place.activities);
+  const transport = formatList(place.transport);
 
-  const googleMapsUrl =
-    place.latitude && place.longitude
-      ? `https://www.google.com/maps?q=${place.latitude},${place.longitude}`
-      : null;
+  const facts = [
+    { label: "Best season", value: place.best_season || place.season || "Year-round" },
+    { label: "Best time of day", value: place.best_time || "Morning or afternoon" },
+    { label: "Time needed", value: place.visit_duration || "1 to 3 hours" },
+    { label: "Road", value: place.road_condition || "Accessible" },
+  ];
+
+  const hasSafety = place.safety_level || place.safety_tips || place.warnings;
 
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-place-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 md:p-8"
+      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6"
     >
-      {/* Dark backdrop blur */}
       <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-black/60"
         onClick={onClose}
+        aria-hidden="true"
       />
 
-      {/* Modal Dialog Card */}
-      <div className="relative z-10 flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-[28px] border border-[#d9d0bf] bg-white shadow-2xl transition-all">
-        {/* Sticky Cross Close Button at top right */}
+      <div className="relative z-10 flex max-h-[94vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:max-h-[90vh] sm:rounded-2xl">
         <button
+          ref={closeRef}
           type="button"
           onClick={onClose}
-          aria-label="Close details"
-          className="absolute right-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-[#0b2417]/80 text-white shadow-lg backdrop-blur-md transition duration-200 hover:scale-105 hover:bg-[#0b2417] focus:outline-none focus:ring-2 focus:ring-white"
+          aria-label="Close"
+          className="absolute right-3 top-3 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-black shadow-md hover:bg-neutral-100 focus:outline-none focus-visible:ring-4 focus-visible:ring-green-700"
         >
           <X className="h-5 w-5" />
         </button>
 
-        {/* Scrollable Content Body */}
         <div className="overflow-y-auto">
-          {/* Hero Banner (Photo OR Authentic No-Image Header) */}
-          <div className="relative aspect-[16/9] w-full max-h-[380px] overflow-hidden bg-[#0b2417] sm:aspect-[21/9]">
-            {hasImage ? (
-              <>
-                <Image
-                  src={rawImage!}
-                  alt={place.name}
-                  fill
-                  priority
-                  unoptimized
-                  className="object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/20" />
-              </>
-            ) : (
-              <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#0b2417] via-[#123b26] to-[#1c5538] p-8 text-center text-[#f1cf88]">
-                <span className="text-5xl drop-shadow-md">{categoryEmoji}</span>
-                <span className="mt-2 text-xs font-bold uppercase tracking-widest text-[#f1cf88]">
-                  {categoryName}
-                </span>
-                <span className="mt-1 text-xs text-white/60">
-                  {place.district ? `${place.district} District` : "Sri Lanka"}
-                </span>
-              </div>
-            )}
-
-            {/* Badges on Hero */}
-            <div className="absolute left-5 top-5 flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-[#0b2417]/90 px-3.5 py-1 text-xs font-semibold text-[#f1cf88] shadow-sm backdrop-blur-md">
-                {categoryName}
-              </span>
-
-              {place.is_verified && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600/90 px-3 py-1 text-xs font-semibold text-white shadow-sm backdrop-blur-md">
-                  <CheckCircle2 size={13} /> Verified
-                </span>
-              )}
+          {/* Photo (only if one was uploaded) */}
+          {hasImage && (
+            <div className="relative aspect-[16/9] w-full max-h-[340px] bg-neutral-200">
+              <Image
+                src={rawImage!}
+                alt={place.name}
+                fill
+                priority
+                unoptimized
+                className="object-cover"
+              />
             </div>
+          )}
 
-            {/* Hero Bottom Title Info */}
-            <div className="absolute bottom-5 left-5 right-5 text-white">
-              <div className="flex items-center gap-2 text-sm font-medium text-white/80">
-                <MapPin size={14} className="text-[#f1cf88]" />
-                <span>
-                  {place.district ? `${place.district} District` : "Sri Lanka"}
+          <div className="px-5 pb-8 pt-6 sm:px-8">
+            {/* Title block */}
+            <div className={hasImage ? "" : "pr-12"}>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-md bg-green-100 px-2.5 py-1 text-sm font-semibold text-black">
+                  {place.category || "Hidden gem"}
                 </span>
-                {place.nearest_town && <span>• {place.nearest_town}</span>}
-                {distanceText && <span>• {distanceText}</span>}
+                {place.is_verified && (
+                  <span className="inline-flex items-center gap-1 text-sm font-semibold text-black">
+                    <BadgeCheck size={18} className="text-green-700" />
+                    Verified
+                  </span>
+                )}
               </div>
 
               <h2
                 id="modal-place-title"
-                className="mt-1.5 font-display text-2xl font-bold text-white sm:text-3xl md:text-4xl"
+                className="mt-3 text-3xl font-bold leading-tight text-black sm:text-4xl"
               >
                 {place.name}
               </h2>
-            </div>
-          </div>
 
-          {/* Modal Inner Content */}
-          <div className="space-y-6 p-5 sm:p-7 md:p-8">
-            {/* Action Bar (Trip & Like) */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#eae1d3] pb-4">
-              <div className="flex items-center gap-3">
-                {place.rating ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-3 py-1 text-base font-bold text-amber-900 border border-amber-200">
-                    ★ {place.rating}
-                    <span className="text-base font-normal text-black">
-                      ({place.reviews || 0} reviews)
+              {locationLine && (
+                <p className="mt-2 flex items-start gap-1.5 text-base text-black">
+                  <MapPin size={18} className="mt-0.5 shrink-0 text-green-700" />
+                  {locationLine}
+                </p>
+              )}
+
+              {(rating || place.difficulty) && (
+                <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-base text-black">
+                  {rating ? (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Star size={18} className="fill-amber-400 text-amber-500" />
+                      <strong>{rating}</strong>
+                      <span>({reviewCount} reviews)</span>
                     </span>
-                  </span>
-                ) : null}
-
-                {place.difficulty && (
-                  <span className="rounded-full bg-[#f6f1e8] px-3 py-1 text-base font-semibold text-[#0b2417]">
-                    Difficulty: <strong>{place.difficulty}</strong>
-                  </span>
-                )}
-              </div>
-
-              <div className="flex items-center gap-2">
-                {onLike && (
-                  <button
-                    type="button"
-                    onClick={onLike}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-base font-semibold transition ${
-                      isLiked
-                        ? "bg-rose-50 text-rose-600 border border-rose-200"
-                        : "bg-[#f6f1e8] text-[#0b2417] hover:bg-[#ede5d7]"
-                    }`}
-                  >
-                    <Heart size={14} fill={isLiked ? "currentColor" : "none"} />
-                    {isLiked ? "Liked" : "Like"}
-                  </button>
-                )}
-
-                {onTripToggle && (
-                  <button
-                    type="button"
-                    onClick={onTripToggle}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-base font-semibold transition ${
-                      inTrip
-                        ? "bg-[#0b2417] text-white"
-                        : "bg-[#0b2417]/10 text-[#0b2417] hover:bg-[#0b2417]/15"
-                    }`}
-                  >
-                    <Bookmark size={14} />
-                    {inTrip ? "Saved in Trip" : "Save to Trip"}
-                  </button>
-                )}
-
-                {googleMapsUrl && (
-                  <a
-                    href={googleMapsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#c99a43] px-4 py-2 text-xs font-bold text-[#0b2417] transition hover:bg-[#dfb157]"
-                  >
-                    <Compass size={14} />
-                    Open Map
-                    <ExternalLink size={12} />
-                  </a>
-                )}
-              </div>
-            </div>
-
-            {/* Quick Specs Grid */}
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div className="rounded-2xl border-2 border-[#a06a1d] bg-[#E5E5E5] p-3.5">
-                <span className="flex items-center gap-1.5 text-[18px] font-semibold uppercase tracking-wider text-black">
-                  <Calendar size={15} className="text-[#a06a1d]" /> Best Season
-                </span>
-                <p className="mt-1 text-sm font-bold text-[#0b2417]">
-                  {seasonText}
-                </p>
-              </div>
-
-              <div className="rounded-2xl border-2 border-[#a06a1d] bg-[#E5E5E5] p-3.5">
-                <span className="flex items-center gap-1.5 text-[18px] font-semibold uppercase tracking-wider text-black">
-                  <Clock size={15} className="text-[#a06a1d]" /> Best Time
-                </span>
-                <p className="mt-1 text-sm font-bold text-[#0b2417]">
-                  {place.best_time || "Morning / Afternoon"}
-                </p>
-              </div>
-
-              <div className="rounded-2xl border-2 border-[#a06a1d] bg-[#E5E5E5] p-3.5">
-                <span className="flex items-center gap-1.5 text-[18px] font-semibold uppercase tracking-wider text-black">
-                  <Footprints size={15} className="text-[#a06a1d]" /> Duration
-                </span>
-                <p className="mt-1 text-sm font-bold text-[#0b2417]">
-                  {place.visit_duration || "1 - 3 hours"}
-                </p>
-              </div>
-
-              <div className="rounded-2xl border-2 border-[#a06a1d] bg-[#E5E5E5] p-3.5">
-                <span className="flex items-center gap-1.5 text-[18px] font-semibold uppercase tracking-wider text-black">
-                  <Car size={13} className="text-[#a06a1d]" /> Road
-                </span>
-                <p className="mt-1 text-sm font-bold text-[#0b2417]">
-                  {place.road_condition || "Accessible"}
-                </p>
-              </div>
-            </div>
-
-            {/* Full Description Section */}
-            <div>
-              <h3 className="text-base font-bold text-[#0b2417]">
-                About This Hidden Gem
-              </h3>
-              <p className="mt-3 text-[17px] leading-loose text-slate-800 tracking-wide whitespace-pre-line font-normal">
-                {place.description ||
-                  place.short_description ||
-                  "A pristine, lesser-known attraction in Sri Lanka offering unspoiled natural beauty and tranquil heritage."}
-              </p>
-            </div>
-
-            {/* Insider / Hidden Tips Box */}
-            {place.hidden_tips && (
-              <div className="rounded-2xl border-l-4 border-[#c99a43] bg-[#E5E5E5] p-4.5 shadow-sm">
-                <div className="flex items-center gap-2 text-[#a06a1d]">
-    
-                  <h4 className="text-base font-bold">Explorer Insider Tips</h4>
-                </div>
-                <p className="mt-1.5 whitespace-pre-line text-xs leading-relaxed text-black sm:text-base">
-                  {place.hidden_tips}
-                </p>
-              </div>
-            )}
-
-            {/* Location & Navigation Section */}
-            {(place.address || (place.latitude && place.longitude)) && (
-              <div className="rounded-2xl border-2 border-[#a06a1d] bg-[#E5E5E5] p-3.5">
-                <div className="flex items-center justify-between">
-                  <h4 className="flex items-center gap-1.5 text-[18px] font-semibold uppercase tracking-wider text-black">
-                    <MapPin size={16} className="text-[#0b2417]" />
-                    Location & Directions
-                  </h4>
-                  {googleMapsUrl && (
-                    <a
-                      href={googleMapsUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-sm font-semibold text-[#a06a1d] hover:underline"
-                    >
-                      View on Google Maps →
-                    </a>
-                  )}
-                </div>
-
-                <div className="mt-3 grid gap-2 sm:grid-cols-2 text-base  text-zinc-800">
-                  {place.address && (
-                    <div>
-                      <span className="font-semibold  text-zinc-800">Address : </span>
-                      <strong className="font-medium">{place.address}</strong>
-                    </div>
-                  )}
-
-                  {place.nearest_town && (
-                    <div>
-                      <span className="font-semibold  text-zinc-800">Nearest Town : </span>
-                      <strong className="font-medium">{place.nearest_town}</strong>
-                    </div>
-                  )}
-
-                  {place.latitude && place.longitude && (
-                    <div>
-                      <span className="font-semibold  text-zinc-800">Coordinates : </span>
-                      <span className="font-mono">
-                       <strong className="font-bold">{place.latitude.toFixed(5)}</strong>, <strong className="font-bold">{place.longitude.toFixed(5)}</strong>
-                      </span>
-                    </div>
-                  )}
-
-                  {place.accessibility && (
-                    <div>
-                      <span className="font-semibold  text-zinc-800">Accessibility : </span>
-                      <strong className="font-medium">{place.accessibility}</strong>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Activities Tags */}
-            {activitiesList.length > 0 && (
-              <div>
-                <h4 className="flex items-center gap-1.5 text-[18px] font-semibold uppercase tracking-wider text-black">
-                  <Tag size={15} /> Recommended Activities
-                </h4>
-                <div className="mt-2.5 flex flex-wrap gap-2">
-                  {activitiesList.map((activity) => (
-                    <span
-                      key={activity}
-                      className="rounded-full bg-[#f1e7d6] px-3 py-1 text-base font-semibold text-[#123b26]"
-                    >
-                      {activity}
+                  ) : null}
+                  {place.difficulty && (
+                    <span>
+                      Difficulty: <strong>{place.difficulty}</strong>
                     </span>
-                  ))}
+                  )}
                 </div>
-              </div>
-            )}
+              )}
+            </div>
 
-            {/* Transport Options */}
-            {transportList.length > 0 && (
-              <div>
-                <h4 className="flex items-center gap-1.5 text-[18px] font-semibold uppercase tracking-wider text-black">
-                  <Car size={20} /> Suitable Transport
-                </h4>
-                <div className="mt-2.5 flex flex-wrap gap-2">
-                  {transportList.map((item) => (
-                    <span
-                      key={item}
-                      className="rounded-full bg-[#f1e7d6] px-3 py-1 text-base font-semibold text-[#123b26]"
-                    >
-                      {item}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
+            {/* Quick facts: one panel, divided, not four separate boxes */}
+            <dl className="mt-6 grid grid-cols-2 divide-neutral-300 rounded-xl bg-neutral-100 px-4 sm:grid-cols-4 sm:divide-x sm:px-4">
+              {facts.map((f) => (
+                <Fact key={f.label} label={f.label} value={f.value} />
+              ))}
+            </dl>
 
-            {/* Pricing & Hours Grid */}
-            {(place.entrance_fee || place.opening_hours) && (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-base text-zinc-800">
-                {place.entrance_fee && (
-                  <div className="rounded-2xl border-l-4 border-[#c99a43] bg-[#E5E5E5] p-4.5 shadow-sm">
-                    <span className="font-semibold text-black">Entrance Fee:</span>
-                    <p className="mt-1 font-bold text-[#0b2417]">{place.entrance_fee}</p>
+            <div className="mt-8 space-y-8">
+              <Section title="About this place">
+                <p className="whitespace-pre-line text-base leading-7 text-black">
+                  {place.description ||
+                    place.short_description ||
+                    "A quiet, lesser-known place in Sri Lanka with natural beauty and local heritage."}
+                </p>
+              </Section>
+
+              {place.hidden_tips && (
+                <div className="flex gap-3 rounded-xl border-l-4 border-green-700 bg-green-50 p-4">
+                  <Lightbulb size={22} className="mt-0.5 shrink-0 text-green-800" />
+                  <div>
+                    <h3 className="text-base font-bold text-black">Local tip</h3>
+                    <div className="mt-2 text-base leading-7 text-black">
+                      <BulletList items={toBullets(place.hidden_tips)} />
+                    </div>
                   </div>
-                )}
-                {place.opening_hours && (
-                  <div className="rounded-2xl border-l-4 border-[#c99a43] bg-[#E5E5E5] p-4.5 shadow-sm">
-                    <span className="font-semibold text-black">Opening Hours:</span>
-                    <p className="mt-1 font-bold text-[#0b2417]">{place.opening_hours}</p>
+                </div>
+              )}
+
+              {(place.entrance_fee || place.opening_hours) && (
+                <Section title="Visiting">
+                  <dl className="grid gap-3 text-base text-black sm:grid-cols-2">
+                    {place.entrance_fee && (
+                      <div>
+                        <dt className="text-sm text-neutral-700">Entrance fee</dt>
+                        <dd className="font-semibold">{place.entrance_fee}</dd>
+                      </div>
+                    )}
+                    {place.opening_hours && (
+                      <div>
+                        <dt className="text-sm text-neutral-700">Opening hours</dt>
+                        <dd className="font-semibold">{place.opening_hours}</dd>
+                      </div>
+                    )}
+                  </dl>
+                </Section>
+              )}
+
+              {(place.address || hasCoords || place.accessibility) && (
+                <Section title="Getting there">
+                  <dl className="grid gap-x-6 gap-y-3 text-base text-black sm:grid-cols-2">
+                    {place.address && (
+                      <div>
+                        <dt className="text-sm text-neutral-700">Address</dt>
+                        <dd className="font-semibold">{place.address}</dd>
+                      </div>
+                    )}
+                    {place.nearest_town && (
+                      <div>
+                        <dt className="text-sm text-neutral-700">Nearest town</dt>
+                        <dd className="font-semibold">{place.nearest_town}</dd>
+                      </div>
+                    )}
+                    {hasCoords && (
+                      <div>
+                        <dt className="text-sm text-neutral-700">Coordinates</dt>
+                        <dd className="font-semibold">
+                          {place.latitude!.toFixed(5)}, {place.longitude!.toFixed(5)}
+                        </dd>
+                      </div>
+                    )}
+                    {place.accessibility && (
+                      <div>
+                        <dt className="text-sm text-neutral-700">Accessibility</dt>
+                        <dd className="font-semibold">{place.accessibility}</dd>
+                      </div>
+                    )}
+                  </dl>
+
+                  {transport.length > 0 && (
+                    <p className="mt-3 text-base text-black">
+                      <span className="text-neutral-700">Suitable transport: </span>
+                      <strong>{transport.join(", ")}</strong>
+                    </p>
+                  )}
+                </Section>
+              )}
+
+              {activities.length > 0 && (
+                <Section title="Things to do">
+                  <ul className="flex flex-wrap gap-2">
+                    {activities.map((activity) => (
+                      <li
+                        key={activity}
+                        className="rounded-full border border-neutral-400 px-3 py-1 text-base text-black"
+                      >
+                        {activity}
+                      </li>
+                    ))}
+                  </ul>
+                </Section>
+              )}
+
+              {hasSafety && (
+                <Section title="Safety">
+                  <div className="space-y-3 text-base leading-7 text-black">
+                    {place.safety_level && (
+                      <p className="flex items-start gap-2">
+                        <ShieldCheck
+                          size={20}
+                          className="mt-1 shrink-0 text-green-700"
+                        />
+                        <span>
+                          Safety level: <strong>{place.safety_level}</strong>
+                        </span>
+                      </p>
+                    )}
+                    {place.safety_tips && (
+                      <p className="whitespace-pre-line">{place.safety_tips}</p>
+                    )}
+                    {place.warnings && (
+                      <div className="flex items-start gap-2 rounded-xl border-l-4 border-amber-500 bg-amber-50 p-4">
+                        <TriangleAlert
+                          size={20}
+                          className="mt-1 shrink-0 text-amber-700"
+                        />
+                        <div>
+                          <strong>Warning</strong>
+                          <div className="mt-1.5">
+                            <BulletList items={toBullets(place.warnings)} />
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
-            )}
-
-            {/* Safety & Advisory */}
-            {(place.safety_level || place.safety_tips || place.warnings) && (
-              <div className="rounded-2xl border-2 border-[#a06a1d] bg-[#E5E5E5] p-3.5">
-                <div className="flex items-center gap-2 text-amber-900 ">
-                  <Shield size={16} />
-                  <h4 className="text-base font-bold">Safety & Travel Advisory</h4>
-                </div>
-
-                <div className="mt-2 space-y-1.5 text-base text-amber-1000 ">
-                  {place.safety_level && (
-                    <p>
-                      <strong>Safety Level :</strong>{" "}
-                      <strong className="whitespace-pre-line font-medium">
-                        {place.safety_level}
-                      </strong>
-                    </p>
-                  )}
-                  {place.safety_tips && (
-                    <p>
-                      <strong>Safety Tips :</strong>{" "}
-                      <span className="whitespace-pre-line">{place.safety_tips}</span>
-                    </p>
-                  )}
-                  {place.warnings && (
-                    <p className="flex items-start gap-1 text-rose-800">
-                      <AlertTriangle size={16} className="mt-0.5 shrink-0" />
-                      <span className="whitespace-pre-line">
-                        <strong>Warning:</strong>{" "}
-                        <strong className="font-medium">{place.warnings}</strong>
-                      </span>
-                    </p>
-                  )}
-                </div>
-              </div>
-            )}
+                </Section>
+              )}
+            </div>
           </div>
         </div>
 
-        {/* Modal Footer with Close Button */}
-        <div className="flex items-center justify-between border-t border-[#eae1d3] bg-[#faf7f0] px-6 py-4">
-          <span className="text-base font-medium italic text-black">
-            Hidden Lanka Explorer Community
-          </span>
-          <button
-            type="button"
-            onClick={onClose}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#0b2417] px-5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#123b26]"
-          >
-            <X size={14} /> Close
-          </button>
-        </div>
+        {/* Action bar stays visible while the content scrolls */}
+        {(onLike || onTripToggle || googleMapsUrl) && (
+          <div className="flex flex-wrap items-center gap-2 border-t border-neutral-300 bg-white px-5 py-3 sm:px-8">
+            {onTripToggle && (
+              <button
+                type="button"
+                onClick={onTripToggle}
+                aria-pressed={inTrip}
+                className={`inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-base font-semibold focus:outline-none focus-visible:ring-4 focus-visible:ring-green-700/50 ${
+                  inTrip
+                    ? "bg-green-800 text-white hover:bg-green-900"
+                    : "bg-green-700 text-white hover:bg-green-800"
+                }`}
+              >
+                <Bookmark size={18} fill={inTrip ? "currentColor" : "none"} />
+                {inTrip ? "Saved to trip" : "Save to trip"}
+              </button>
+            )}
+
+            {onLike && (
+              <button
+                type="button"
+                onClick={onLike}
+                aria-pressed={isLiked}
+                className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-neutral-400 px-4 text-base font-semibold text-black hover:bg-neutral-100 focus:outline-none focus-visible:ring-4 focus-visible:ring-green-700/50"
+              >
+                <Heart
+                  size={18}
+                  className={isLiked ? "text-rose-600" : ""}
+                  fill={isLiked ? "currentColor" : "none"}
+                />
+                {isLiked ? "Liked" : "Like"}
+              </button>
+            )}
+
+            {googleMapsUrl && (
+              <a
+                href={googleMapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-neutral-400 px-4 text-base font-semibold text-black hover:bg-neutral-100 focus:outline-none focus-visible:ring-4 focus-visible:ring-green-700/50 sm:ml-auto"
+              >
+                <Navigation size={18} />
+                Open in Google Maps
+                <span className="sr-only">(opens in a new tab)</span>
+              </a>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

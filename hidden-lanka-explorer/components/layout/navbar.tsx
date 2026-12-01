@@ -6,6 +6,12 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import NotificationBell from "@/components/notifications/notification-bell";
+import { Fjalla_One } from "next/font/google";
+
+const fjalla = Fjalla_One({
+  subsets: ["latin"],
+  weight: "400", // Fjalla One only comes in one weight
+});
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -51,8 +57,8 @@ export default function Navbar() {
               <img src ="images/logo/Logo.png"/>
             </span>
 
-            <span className="font-display text-xl sm:text-3xl">
-              Hidden Lanka Explorer
+            <span className="font-display text-xl sm:text-4xl">
+            CeylonTrail
             </span>
           </Link>
 
