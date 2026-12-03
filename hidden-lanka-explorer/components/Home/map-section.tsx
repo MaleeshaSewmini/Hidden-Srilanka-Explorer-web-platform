@@ -1,16 +1,6 @@
 "use client";
 
-import { useEffect,useMemo, useState } from "react";
-import {
-  MapContainer,
-  Marker,
-  TileLayer,
-  useMap,
-  useMapEvents,
-  CircleMarker,
-  Popup,
-  
-} from "react-leaflet";
+import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
@@ -19,6 +9,11 @@ type PlaceLocationPickerProps = {
   longitude: number | null;
   onLocationChange: (latitude: number, longitude: number) => void;
 };
+
+const DEFAULT_CENTER: L.LatLngExpression = [7.8731, 80.7718];
+const TILE_LAYER_URL = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
+const TILE_LAYER_ATTRIBUTION =
+  '&copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a> contributors';
 
 const markerIcon = L.icon({
   iconUrl:
@@ -31,82 +26,75 @@ const markerIcon = L.icon({
   iconAnchor: [12, 41],
 });
 
-function MapClickHandler({
-  onLocationChange,
-}: {
-  onLocationChange: (latitude: number, longitude: number) => void;
-}) {
-  useMapEvents({
-    click(event) {
-      onLocationChange(
-        Number(event.latlng.lat.toFixed(6)),
-        Number(event.latlng.lng.toFixed(6))
-      );
-    },
-  });
-
-  return null;
-}
-
-function MapPositionUpdater({
-  latitude,
-  longitude,
-}: {
-  latitude: number | null;
-  longitude: number | null;
-}) {
-  const map = useMap();
-
-  useEffect(() => {
-    if (latitude !== null && longitude !== null) {
-      map.flyTo([latitude, longitude], 15, {
-        duration: 1,
-      });
-    }
-  }, [latitude, longitude, map]);
-
-  return null;
-}
-
 export default function PlaceLocationPicker({
   latitude,
   longitude,
   onLocationChange,
 }: PlaceLocationPickerProps) {
-  const defaultCenter: [number, number] = [7.8731, 80.7718];
+  const mapContainerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<L.Map | null>(null);
+  const markerRef = useRef<L.Marker | null>(null);
+  const onLocationChangeRef = useRef(onLocationChange);
 
-  const selectedPosition: [number, number] =
-    latitude !== null && longitude !== null
-      ? [latitude, longitude]
-      : defaultCenter;
+  useEffect(() => {
+    onLocationChangeRef.current = onLocationChange;
+  }, [onLocationChange]);
+
+  useEffect(() => {
+    const container = mapContainerRef.current;
+    if (!container) return;
+
+    const map = L.map(container, { scrollWheelZoom: true }).setView(
+      DEFAULT_CENTER,
+      7
+    );
+    mapRef.current = map;
+
+    L.tileLayer(TILE_LAYER_URL, {
+      attribution: TILE_LAYER_ATTRIBUTION,
+    }).addTo(map);
+
+    const handleClick = (event: L.LeafletMouseEvent) => {
+      onLocationChangeRef.current(
+        Number(event.latlng.lat.toFixed(6)),
+        Number(event.latlng.lng.toFixed(6))
+      );
+    };
+    map.on("click", handleClick);
+
+    return () => {
+      map.off("click", handleClick);
+      map.remove();
+      if (mapRef.current === map) {
+        mapRef.current = null;
+        markerRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    if (latitude === null || longitude === null) {
+      markerRef.current?.remove();
+      markerRef.current = null;
+      return;
+    }
+
+    const position: L.LatLngExpression = [latitude, longitude];
+    if (markerRef.current) {
+      markerRef.current.setLatLng(position);
+    } else {
+      markerRef.current = L.marker(position, { icon: markerIcon }).addTo(map);
+    }
+
+    map.flyTo(position, 15, { duration: 1 });
+  }, [latitude, longitude]);
 
   return (
     <div className="place-map-wrapper">
-      <MapContainer
-        center={defaultCenter}
-        zoom={7}
-        scrollWheelZoom
-        className="place-map"
-      >
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
-
-        <MapClickHandler onLocationChange={onLocationChange} />
-
-        <MapPositionUpdater
-          latitude={latitude}
-          longitude={longitude}
-        />
-
-        {latitude !== null && longitude !== null && (
-          <Marker
-            position={selectedPosition}
-            icon={markerIcon}
-          />
-        )}
-      </MapContainer>
+      <div ref={mapContainerRef} className="place-map" />
 
       <div className="map-instruction">
         <span>📍</span>

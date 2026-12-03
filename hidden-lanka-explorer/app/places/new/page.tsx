@@ -3,6 +3,7 @@
 import {
   ChangeEvent,
   FormEvent,
+  ReactNode,
   useEffect,
   useState,
 } from "react";
@@ -10,16 +11,15 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import "./add-places.css";
 
 const PlaceLocationPicker = dynamic(
   () => import("@/components/Home/map-section"),
   {
     ssr: false,
     loading: () => (
-      <div className="map-loading">
-        <div className="loading-spinner" />
-        <span>Loading map...</span>
+      <div className="flex h-72 items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 text-sm text-slate-500">
+        <span className="h-5 w-5 animate-spin rounded-full border-2 border-slate-300 border-t-indigo-600" />
+        Loading map...
       </div>
     ),
   }
@@ -77,10 +77,98 @@ const TRANSPORT_OPTIONS = [
   "Train",
 ];
 
+const NAV_ITEMS = [
+  { id: "basics", label: "Basic information" },
+  { id: "location", label: "Location" },
+  { id: "visit", label: "Visit details" },
+  { id: "travel", label: "Getting there" },
+  { id: "activities", label: "Activities" },
+  { id: "safety", label: "Safety" },
+  { id: "photo", label: "Photo" },
+  { id: "tips", label: "Local tips" },
+];
+
 type Category = {
   id: string;
   name: string;
 };
+
+// =====================================================
+// UI HELPERS (presentation only)
+// =====================================================
+
+const inputClass =
+  "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-100";
+
+function Section({
+  id,
+  icon,
+  tint,
+  title,
+  subtitle,
+  children,
+}: {
+  id: string;
+  icon: string;
+  tint: string;
+  title: string;
+  subtitle: string;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      id={id}
+      className="scroll-mt-24 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"
+    >
+      <div className="mb-6 flex items-start gap-4">
+        <div
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-xl ${tint}`}
+        >
+          {icon}
+        </div>
+        <div>
+          <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
+          <p className="mt-0.5 text-sm text-slate-500">{subtitle}</p>
+        </div>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Field({
+  htmlFor,
+  label,
+  required,
+  full,
+  hint,
+  children,
+}: {
+  htmlFor: string;
+  label: string;
+  required?: boolean;
+  full?: boolean;
+  hint?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className={full ? "sm:col-span-2" : ""}>
+      <label
+        htmlFor={htmlFor}
+        className="mb-1.5 flex items-center justify-between text-sm font-medium text-slate-700"
+      >
+        <span>
+          {label}
+          {required && <span className="ml-0.5 text-rose-500">*</span>}
+        </span>
+        {hint && (
+          <span className="text-xs font-normal text-slate-400">{hint}</span>
+        )}
+      </label>
+      {children}
+    </div>
+  );
+}
 
 export default function AddPlacePage() {
   const router = useRouter();
@@ -89,12 +177,9 @@ export default function AddPlacePage() {
   // CATEGORY
   // =====================================================
 
-  const [categories, setCategories] = useState<Category[]>(
-    []
-  );
+  const [categories, setCategories] = useState<Category[]>([]);
 
-  const [loadingCategories, setLoadingCategories] =
-    useState(true);
+  const [loadingCategories, setLoadingCategories] = useState(true);
 
   // =====================================================
   // SUBMISSION
@@ -120,8 +205,7 @@ export default function AddPlacePage() {
 
   const [address, setAddress] = useState("");
 
-  const [shortDescription, setShortDescription] =
-    useState("");
+  const [shortDescription, setShortDescription] = useState("");
 
   const [description, setDescription] = useState("");
 
@@ -129,19 +213,15 @@ export default function AddPlacePage() {
   // LOCATION
   // =====================================================
 
-  const [latitude, setLatitude] = useState<number | null>(
-    null
-  );
+  const [latitude, setLatitude] = useState<number | null>(null);
 
-  const [longitude, setLongitude] =
-    useState<number | null>(null);
+  const [longitude, setLongitude] = useState<number | null>(null);
 
   // =====================================================
   // VISIT INFORMATION
   // =====================================================
 
-  const [difficulty, setDifficulty] =
-    useState("Moderate");
+  const [difficulty, setDifficulty] = useState("Moderate");
 
   const [bestSeason, setBestSeason] = useState("");
 
@@ -153,8 +233,7 @@ export default function AddPlacePage() {
 
   const [openingHours, setOpeningHours] = useState("");
 
-  const [distanceFromColombo, setDistanceFromColombo] =
-    useState("");
+  const [distanceFromColombo, setDistanceFromColombo] = useState("");
 
   const [accessibility, setAccessibility] = useState("");
 
@@ -164,23 +243,19 @@ export default function AddPlacePage() {
 
   const [transport, setTransport] = useState("");
 
-  const [roadCondition, setRoadCondition] =
-    useState("Good");
+  const [roadCondition, setRoadCondition] = useState("Good");
 
   // =====================================================
   // ACTIVITIES
   // =====================================================
 
-  const [activities, setActivities] = useState<string[]>(
-    []
-  );
+  const [activities, setActivities] = useState<string[]>([]);
 
   // =====================================================
   // SAFETY
   // =====================================================
 
-  const [safetyLevel, setSafetyLevel] =
-    useState("Moderate");
+  const [safetyLevel, setSafetyLevel] = useState("Moderate");
 
   const [safetyTips, setSafetyTips] = useState("");
 
@@ -190,11 +265,9 @@ export default function AddPlacePage() {
   // IMAGE
   // =====================================================
 
-  const [heroImage, setHeroImage] =
-    useState<File | null>(null);
+  const [heroImage, setHeroImage] = useState<File | null>(null);
 
-  const [imagePreview, setImagePreview] =
-    useState<string | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
 
   // =====================================================
   // HIDDEN TIPS
@@ -253,14 +326,10 @@ export default function AddPlacePage() {
   // ACTIVITIES
   // =====================================================
 
-  function handleActivityChange(
-    activity: string
-  ) {
+  function handleActivityChange(activity: string) {
     setActivities((current) =>
       current.includes(activity)
-        ? current.filter(
-            (item) => item !== activity
-          )
+        ? current.filter((item) => item !== activity)
         : [...current, activity]
     );
   }
@@ -269,9 +338,7 @@ export default function AddPlacePage() {
   // IMAGE
   // =====================================================
 
-  function handleImageChange(
-    event: ChangeEvent<HTMLInputElement>
-  ) {
+  function handleImageChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
 
     if (!file) {
@@ -279,16 +346,12 @@ export default function AddPlacePage() {
     }
 
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      setErrorMessage(
-        "Please select a JPEG, PNG, or WebP image."
-      );
+      setErrorMessage("Please select a JPEG, PNG, or WebP image.");
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      setErrorMessage(
-        "Image must be smaller than 5MB."
-      );
+      setErrorMessage("Image must be smaller than 5MB.");
       return;
     }
 
@@ -321,9 +384,7 @@ export default function AddPlacePage() {
 
   function useCurrentLocation() {
     if (!navigator.geolocation) {
-      setErrorMessage(
-        "Geolocation is not supported by your browser."
-      );
+      setErrorMessage("Geolocation is not supported by your browser.");
 
       return;
     }
@@ -332,13 +393,9 @@ export default function AddPlacePage() {
 
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        const lat = Number(
-          position.coords.latitude.toFixed(6)
-        );
+        const lat = Number(position.coords.latitude.toFixed(6));
 
-        const lng = Number(
-          position.coords.longitude.toFixed(6)
-        );
+        const lng = Number(position.coords.longitude.toFixed(6));
 
         setLatitude(lat);
 
@@ -374,69 +431,63 @@ export default function AddPlacePage() {
   // IMAGE UPLOAD
   // =====================================================
 
- async function uploadHeroImage(
-  placeSlug: string
-): Promise<string | null> {
+  async function uploadHeroImage(placeSlug: string): Promise<string | null> {
+    if (!heroImage) {
+      return null;
+    }
 
-  if (!heroImage) {
-    return null;
+    // Check authentication
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      throw new Error("Please log in before uploading images.");
+    }
+
+    // Validate image
+    if (!heroImage.type.startsWith("image/")) {
+      throw new Error("Please select a valid image.");
+    }
+
+    if (heroImage.size > 5 * 1024 * 1024) {
+      throw new Error("Image size must be less than 5 MB.");
+    }
+
+    // Generate unique filename
+    const extension =
+      heroImage.name.split(".").pop()?.toLowerCase() || "jpg";
+
+    const fileName = `${placeSlug}-${crypto.randomUUID()}.${extension}`;
+
+    // Upload to existing place-images bucket
+    const { data, error } = await supabase.storage
+      .from("place-images")
+      .upload(fileName, heroImage, {
+        cacheControl: "3600",
+        upsert: false,
+        contentType: heroImage.type,
+      });
+
+    if (error) {
+      console.error("Image upload error:", error);
+      throw new Error(error.message);
+    }
+
+    // Generate public URL
+    const { data: urlData } = supabase.storage
+      .from("place-images")
+      .getPublicUrl(data.path);
+
+    return urlData.publicUrl;
   }
-
-  // Check authentication
-  const {
-    data: { user },
-    error: authError
-  } = await supabase.auth.getUser();
-
-  if (authError || !user) {
-    throw new Error("Please log in before uploading images.");
-  }
-
-  // Validate image
-  if (!heroImage.type.startsWith("image/")) {
-    throw new Error("Please select a valid image.");
-  }
-
-  if (heroImage.size > 5 * 1024 * 1024) {
-    throw new Error("Image size must be less than 5 MB.");
-  }
-
-  // Generate unique filename
-  const extension =
-    heroImage.name.split(".").pop()?.toLowerCase() || "jpg";
-
-  const fileName =
-    `${placeSlug}-${crypto.randomUUID()}.${extension}`;
-
-  // Upload to existing place-images bucket
-  const { data, error } = await supabase.storage
-    .from("place-images")
-    .upload(fileName, heroImage, {
-      cacheControl: "3600",
-      upsert: false,
-      contentType: heroImage.type
-    });
-
-  if (error) {
-    console.error("Image upload error:", error);
-    throw new Error(error.message);
-  }
-
-  // Generate public URL
-  const { data: urlData } = supabase.storage
-    .from("place-images")
-    .getPublicUrl(data.path);
-
-  return urlData.publicUrl;
-}
 
   // =====================================================
   // SUBMIT
   // =====================================================
 
-  async function handleSubmit(
-    event: FormEvent<HTMLFormElement>
-  ) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     setMessage("");
@@ -448,40 +499,27 @@ export default function AddPlacePage() {
     // ---------------------------------------------------
 
     if (!name.trim()) {
-      setErrorMessage(
-        "Please enter the place name."
-      );
+      setErrorMessage("Please enter the place name.");
       return;
     }
 
     if (!categoryId) {
-      setErrorMessage(
-        "Please select a category."
-      );
+      setErrorMessage("Please select a category.");
       return;
     }
 
     if (!district) {
-      setErrorMessage(
-        "Please select a district."
-      );
+      setErrorMessage("Please select a district.");
       return;
     }
 
     if (!description.trim()) {
-      setErrorMessage(
-        "Please provide a description."
-      );
+      setErrorMessage("Please provide a description.");
       return;
     }
 
-    if (
-      latitude === null ||
-      longitude === null
-    ) {
-      setErrorMessage(
-        "Please select the place location on the map."
-      );
+    if (latitude === null || longitude === null) {
+      setErrorMessage("Please select the place location on the map.");
       return;
     }
 
@@ -496,18 +534,14 @@ export default function AddPlacePage() {
       // SLUG
       // -------------------------------------------------
 
-      const baseSlug =
-        createSlug(name);
+      const baseSlug = createSlug(name);
 
       if (!baseSlug) {
-        throw new Error(
-          "Unable to create a valid place slug."
-        );
+        throw new Error("Unable to create a valid place slug.");
       }
 
-      // Add timestamp to make slug unique
-      const slug =
-        `${baseSlug}-${crypto.randomUUID()}`;
+      // Add unique id to make slug unique
+      const slug = `${baseSlug}-${crypto.randomUUID()}`;
 
       const selectedCategory = categories.find(
         (category) => category.id === categoryId
@@ -523,14 +557,10 @@ export default function AddPlacePage() {
       // IMAGE
       // -------------------------------------------------
 
-      let imageUrl: string | null =
-        null;
+      let imageUrl: string | null = null;
 
       if (heroImage) {
-        imageUrl =
-          await uploadHeroImage(
-            slug
-          );
+        imageUrl = await uploadHeroImage(slug);
       }
 
       // -------------------------------------------------
@@ -538,10 +568,7 @@ export default function AddPlacePage() {
       // -------------------------------------------------
 
       const placeData = {
-        
         category_id: categoryId,
-
-  
 
         slug,
 
@@ -549,17 +576,13 @@ export default function AddPlacePage() {
 
         district,
 
-        nearest_town:
-          nearestTown.trim() || null,
+        nearest_town: nearestTown.trim() || null,
 
-        address:
-          address.trim() || null,
+        address: address.trim() || null,
 
-        short_description:
-          shortDescription.trim() || null,
+        short_description: shortDescription.trim() || null,
 
-        description:
-          description.trim(),
+        description: description.trim(),
 
         latitude,
 
@@ -567,53 +590,37 @@ export default function AddPlacePage() {
 
         difficulty,
 
-        best_season:
-          bestSeason.trim() || null,
+        best_season: bestSeason.trim() || null,
 
-        best_time:
-          bestTime.trim() || null,
+        best_time: bestTime.trim() || null,
 
-        visit_duration:
-          visitDuration.trim() || null,
+        visit_duration: visitDuration.trim() || null,
 
-        entrance_fee:
-          entranceFee.trim() || null,
+        entrance_fee: entranceFee.trim() || null,
 
-        opening_hours:
-          openingHours.trim() || null,
+        opening_hours: openingHours.trim() || null,
 
-        distance_from_colombo:
-          distanceFromColombo
-            ? Number(
-                distanceFromColombo
-              )
-            : null,
+        distance_from_colombo: distanceFromColombo
+          ? Number(distanceFromColombo)
+          : null,
 
-        accessibility:
-          accessibility.trim() || null,
+        accessibility: accessibility.trim() || null,
 
-        transport:
-          transport || null,
+        transport: transport || null,
 
-        road_condition:
-          roadCondition || null,
+        road_condition: roadCondition || null,
 
         activities,
 
-        safety_level:
-          safetyLevel,
+        safety_level: safetyLevel,
 
-        safety_tips:
-          safetyTips.trim() || null,
+        safety_tips: safetyTips.trim() || null,
 
-        warnings:
-          warnings.trim() || null,
+        warnings: warnings.trim() || null,
 
-        hero_image_url:
-          imageUrl,
+        hero_image_url: imageUrl,
 
-        hidden_tips:
-          hiddenTips.trim() || null,
+        hidden_tips: hiddenTips.trim() || null,
 
         status: "pending",
 
@@ -632,9 +639,7 @@ export default function AddPlacePage() {
       // INSERT
       // -------------------------------------------------
 
-      const {
-        error: insertError,
-      } = await supabase
+      const { error: insertError } = await supabase
         .from("places")
         .insert(placeData);
 
@@ -643,34 +648,17 @@ export default function AddPlacePage() {
       // -------------------------------------------------
 
       if (insertError) {
-        console.error(
-          "PLACES INSERT ERROR"
-        );
+        console.error("PLACES INSERT ERROR");
 
-        console.error(
-          "Code:",
-          insertError.code
-        );
+        console.error("Code:", insertError.code);
 
-        console.error(
-          "Message:",
-          insertError.message
-        );
+        console.error("Message:", insertError.message);
 
-        console.error(
-          "Details:",
-          insertError.details
-        );
+        console.error("Details:", insertError.details);
 
-        console.error(
-          "Hint:",
-          insertError.hint
-        );
+        console.error("Hint:", insertError.hint);
 
-        throw new Error(
-          insertError.message ||
-            "Failed to save the place."
-        );
+        throw new Error(insertError.message || "Failed to save the place.");
       }
 
       // -------------------------------------------------
@@ -690,12 +678,8 @@ export default function AddPlacePage() {
       setTimeout(() => {
         router.push("/places");
       }, 1500);
-
     } catch (error) {
-      console.error(
-        "ADD PLACE ERROR:",
-        error
-      );
+      console.error("ADD PLACE ERROR:", error);
 
       setErrorMessage(
         error instanceof Error
@@ -768,1084 +752,577 @@ export default function AddPlacePage() {
   // =====================================================
 
   return (
-    <main className="add-place-page">
-      <div className="add-place-container">
+    <main className="min-h-screen bg-slate-50 pb-32 text-slate-900">
+      {/* HEADER */}
+      <header className="relative overflow-hidden border-b border-slate-200 bg-gradient-to-b from-sky-40 to-white">
+        {/* NATURE SCENE (decorative) */}
+        
 
-        {/* HEADER */}
+        <div className="relative mx-auto max-w-6xl px-4 pb-8 pt-4 sm:px-6 sm:pb-10 sm:pt-6">
+          <Link
+            href="/places"
+            className="inline-flex items-center gap-1.5 rounded-lg text-base font-medium text-slate-500 transition hover:text-indigo-600 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-100"
+          >
+            <span aria-hidden>←</span> Back to places
+          </Link>
 
-
-          <div className="page-header">
-  <Link href="/places" className="back-link">
-    ← Back to places
-  </Link>
-
-
-          <h1>
+          <h1 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
             Add a Hidden Place
           </h1>
 
-          <p>
-            Share a beautiful,
-            interesting, or
-            lesser-known place in
-            Sri Lanka with other
-            explorers.
+          <p className="mt-2 max-w-xl text-base text-slate-800">
+            Share a beautiful, interesting, or lesser-known place in Sri Lanka
+            with other explorers.
           </p>
         </div>
+      </header>
 
-        {/* SUCCESS */}
-
-        {message && (
-          <div className="alert success" role="status" aria-live="polite">
-            <span>✓</span>
-
-            <div>
-              {message}
-            </div>
-          </div>
-        )}
-
-        {/* ERROR */}
-
-        {errorMessage && (
-          <div className="alert error" role="alert" aria-live="assertive">
-            <span>!</span>
-
-            <div>
-              {errorMessage}
-            </div>
-          </div>
-        )}
-
-        <form
-          onSubmit={handleSubmit}
-          className="place-form"
-          noValidate
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 pt-8 sm:px-6 lg:grid-cols-[220px_1fr]">
+        {/* SIDE NAV */}
+        <nav
+          aria-label="Form sections"
+          className="hidden lg:block"
         >
+          <ul className="sticky top-8 space-y-1">
+            {NAV_ITEMS.map((item) => (
+              <li key={item.id}>
+                <a
+                  href={`#${item.id}`}
+                  className="block rounded-xl px-3 py-2 text-sm font-medium text-slate-500 transition hover:bg-white hover:text-indigo-600 hover:shadow-sm focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-100"
+                >
+                  {item.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
-          {/* =================================================
-              BASIC INFORMATION
-          ================================================= */}
-
-          <section className="form-card">
-
-            <div className="section-heading">
-
-              <div className="section-icon">
-                📍
-              </div>
-
-              <div>
-                <h2>
-                  Basic Information
-                </h2>
-
-                <p>
-                  Tell us about the
-                  place you want to
-                  share.
-                </p>
-              </div>
-
+        <div className="min-w-0">
+          {/* SUCCESS */}
+          {message && (
+            <div
+              className="mb-6 flex items-start gap-3 rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900"
+              role="status"
+              aria-live="polite"
+            >
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sky-600 text-xs font-bold text-white">
+                ✓
+              </span>
+              <div>{message}</div>
             </div>
+          )}
 
-            <div className="form-grid">
+          {/* ERROR */}
+          {errorMessage && (
+            <div
+              className="mb-6 flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900"
+              role="alert"
+              aria-live="assertive"
+            >
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-rose-600 text-xs font-bold text-white">
+                !
+              </span>
+              <div>{errorMessage}</div>
+            </div>
+          )}
 
-              {/* PLACE NAME */}
+          <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+            {/* BASIC INFORMATION */}
+            <Section
+              id="basics"
+              icon="📍"
+              tint="bg-indigo-50"
+              title="Basic information"
+              subtitle="Tell us about the place you want to share."
+            >
+              <div className="grid gap-5 sm:grid-cols-2">
+                <Field htmlFor="name" label="Place name" required full>
+                  <input
+                    id="name"
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="e.g. Bambarakanda Falls"
+                    required
+                    className={inputClass}
+                  />
+                </Field>
 
-              <div className="form-group full">
+                <Field htmlFor="category" label="Category" required>
+                  <select
+                    id="category"
+                    value={categoryId}
+                    onChange={(e) => setCategoryId(e.target.value)}
+                    required
+                    className={inputClass}
+                  >
+                    <option value="">
+                      {loadingCategories
+                        ? "Loading categories..."
+                        : "Select category"}
+                    </option>
 
-                <label>
-                  Place Name{" "}
-                  <span>*</span>
-                </label>
-
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) =>
-                    setName(
-                      e.target.value
-                    )
-                  }
-                  placeholder="e.g. Bambarakanda Falls"
-                  required
-                />
-
-              </div>
-
-              {/* CATEGORY */}
-
-              <div className="form-group">
-
-                <label>
-                  Category{" "}
-                  <span>*</span>
-                </label>
-
-                <select
-                  value={categoryId}
-                  onChange={(e) =>
-                    setCategoryId(
-                      e.target.value
-                    )
-                  }
-                  required
-                >
-
-                  <option value="">
-                    {loadingCategories
-                      ? "Loading categories..."
-                      : "Select category"}
-                  </option>
-
-                  {categories.map(
-                    (category) => (
-                      <option
-                        key={
-                          category.id
-                        }
-                        value={
-                          category.id
-                        }
-                      >
-                        {
-                          category.name
-                        }
+                    {categories.map((category) => (
+                      <option key={category.id} value={category.id}>
+                        {category.name}
                       </option>
-                    )
-                  )}
+                    ))}
+                  </select>
+                </Field>
 
-                </select>
+                <Field htmlFor="district" label="District" required>
+                  <select
+                    id="district"
+                    value={district}
+                    onChange={(e) => setDistrict(e.target.value)}
+                    required
+                    className={inputClass}
+                  >
+                    <option value="">Select district</option>
 
-              </div>
-
-              {/* DISTRICT */}
-
-              <div className="form-group">
-
-                <label>
-                  District{" "}
-                  <span>*</span>
-                </label>
-
-                <select
-                  value={district}
-                  onChange={(e) =>
-                    setDistrict(
-                      e.target.value
-                    )
-                  }
-                  required
-                >
-
-                  <option value="">
-                    Select district
-                  </option>
-
-                  {DISTRICTS.map(
-                    (item) => (
-                      <option
-                        key={item}
-                        value={item}
-                      >
+                    {DISTRICTS.map((item) => (
+                      <option key={item} value={item}>
                         {item}
                       </option>
-                    )
-                  )}
+                    ))}
+                  </select>
+                </Field>
 
-                </select>
+                <Field htmlFor="nearestTown" label="Nearest town">
+                  <input
+                    id="nearestTown"
+                    type="text"
+                    value={nearestTown}
+                    onChange={(e) => setNearestTown(e.target.value)}
+                    placeholder="e.g. Haputale"
+                    className={inputClass}
+                  />
+                </Field>
 
+                <Field htmlFor="address" label="Address">
+                  <input
+                    id="address"
+                    type="text"
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    placeholder="Road, village or area"
+                    className={inputClass}
+                  />
+                </Field>
+
+                <Field
+                  htmlFor="shortDescription"
+                  label="Short description"
+                  full
+                  hint={`${shortDescription.length}/180`}
+                >
+                  <input
+                    id="shortDescription"
+                    type="text"
+                    value={shortDescription}
+                    onChange={(e) => setShortDescription(e.target.value)}
+                    maxLength={180}
+                    placeholder="A short description for place cards"
+                    className={inputClass}
+                  />
+                </Field>
+
+                <Field htmlFor="description" label="Description" required full>
+                  <textarea
+                    id="description"
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    rows={6}
+                    placeholder="Describe the place, what visitors can see, and what makes it special..."
+                    required
+                    className={inputClass}
+                  />
+                </Field>
               </div>
+            </Section>
 
-              {/* NEAREST TOWN */}
-
-              <div className="form-group">
-
-                <label>
-                  Nearest Town
-                </label>
-
-                <input
-                  type="text"
-                  value={nearestTown}
-                  onChange={(e) =>
-                    setNearestTown(
-                      e.target.value
-                    )
-                  }
-                  placeholder="e.g. Haputale"
-                />
-
-              </div>
-
-              {/* ADDRESS */}
-
-              <div className="form-group">
-
-                <label>
-                  Address
-                </label>
-
-                <input
-                  type="text"
-                  value={address}
-                  onChange={(e) =>
-                    setAddress(
-                      e.target.value
-                    )
-                  }
-                  placeholder="Road, village or area"
-                />
-
-              </div>
-
-              {/* SHORT DESCRIPTION */}
-
-              <div className="form-group full">
-
-                <label>
-                  Short Description
-                </label>
-
-                <input
-                  type="text"
-                  value={
-                    shortDescription
-                  }
-                  onChange={(e) =>
-                    setShortDescription(
-                      e.target.value
-                    )
-                  }
-                  maxLength={180}
-                  placeholder="A short description for place cards"
-                />
-
-                <small>
-                  {
-                    shortDescription.length
-                  }
-                  /180
-                </small>
-
-              </div>
-
-              {/* DESCRIPTION */}
-
-              <div className="form-group full">
-
-                <label>
-                  Description{" "}
-                  <span>*</span>
-                </label>
-
-                <textarea
-                  value={
-                    description
-                  }
-                  onChange={(e) =>
-                    setDescription(
-                      e.target.value
-                    )
-                  }
-                  rows={6}
-                  placeholder="Describe the place, what visitors can see, and what makes it special..."
-                  required
-                />
-
-              </div>
-
-            </div>
-
-          </section>
-
-          {/* =================================================
-              LOCATION
-          ================================================= */}
-
-          <section className="form-card">
-
-            <div className="section-heading">
-
-              <div className="section-icon">
-                🗺️
-              </div>
-
-              <div>
-                <h2>
-                  Location
-                </h2>
-
-                <p>
-                  Click on the map to
-                  automatically
-                  generate coordinates.
-                </p>
-              </div>
-
-            </div>
-
-            <button
-              type="button"
-              onClick={
-                useCurrentLocation
-              }
-              className="location-button"
+            {/* LOCATION */}
+            <Section
+              id="location"
+              icon="🗺️"
+              tint="bg-sky-50"
+              title="Location"
+              subtitle="Click on the map to set the coordinates."
             >
-              📍 Use My Current Location
-            </button>
+              <button
+                type="button"
+                onClick={useCurrentLocation}
+                className="mb-4 inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-100"
+              >
+                <span aria-hidden>📍</span> Use my current location
+              </button>
 
-            <PlaceLocationPicker
-              latitude={latitude}
-              longitude={longitude}
-              onLocationChange={(
-                lat,
-                lng
-              ) => {
-                setLatitude(
-                  Number(
-                    lat.toFixed(6)
-                  )
-                );
+              <div className="relative isolate z-0 overflow-hidden rounded-2xl border border-slate-200 [&_.leaflet-container]:z-0 [&_.leaflet-container]:h-[340px] [&_.leaflet-container]:w-full [&_.place-map]:h-[340px] [&_.place-map]:w-full">
+                <PlaceLocationPicker
+                  latitude={latitude}
+                  longitude={longitude}
+                  onLocationChange={(lat, lng) => {
+                    setLatitude(Number(lat.toFixed(6)));
 
-                setLongitude(
-                  Number(
-                    lng.toFixed(6)
-                  )
-                );
-              }}
-            />
-
-            <div className="coordinate-grid">
-
-              <div className="coordinate-box">
-
-                <label>
-                  Latitude
-                </label>
-
-                <input
-                  value={
-                    latitude ?? ""
-                  }
-                  readOnly
-                  placeholder="Automatically generated"
+                    setLongitude(Number(lng.toFixed(6)));
+                  }}
                 />
-
               </div>
 
-              <div className="coordinate-box">
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <Field htmlFor="latitude" label="Latitude">
+                  <input
+                    id="latitude"
+                    value={latitude ?? ""}
+                    readOnly
+                    placeholder="Set from the map"
+                    className={`${inputClass} bg-slate-50 text-slate-600`}
+                  />
+                </Field>
 
-                <label>
-                  Longitude
-                </label>
-
-                <input
-                  value={
-                    longitude ?? ""
-                  }
-                  readOnly
-                  placeholder="Automatically generated"
-                />
-
+                <Field htmlFor="longitude" label="Longitude">
+                  <input
+                    id="longitude"
+                    value={longitude ?? ""}
+                    readOnly
+                    placeholder="Set from the map"
+                    className={`${inputClass} bg-slate-50 text-slate-600`}
+                  />
+                </Field>
               </div>
 
-            </div>
-
-            {latitude !== null &&
-              longitude !== null && (
-                <div className="location-selected">
-                  ✓ Location selected successfully
+              {latitude !== null && longitude !== null && (
+                <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-sky-50 px-3.5 py-1.5 text-sm font-medium text-sky-800">
+                  <span aria-hidden>✓</span> Location selected
                 </div>
               )}
+            </Section>
 
-          </section>
+            {/* VISIT INFORMATION */}
+            <Section
+              id="visit"
+              icon="🌿"
+              tint="bg-violet-50"
+              title="Visit details"
+              subtitle="Help travelers plan their visit."
+            >
+              <div className="grid gap-5 sm:grid-cols-2">
+                <Field htmlFor="difficulty" label="Difficulty">
+                  <select
+                    id="difficulty"
+                    value={difficulty}
+                    onChange={(e) => setDifficulty(e.target.value)}
+                    className={inputClass}
+                  >
+                    <option value="Easy">Easy</option>
+                    <option value="Moderate">Moderate</option>
+                    <option value="Hard">Hard</option>
+                    <option value="Very Hard">Very Hard</option>
+                  </select>
+                </Field>
 
-          {/* =================================================
-              VISIT INFORMATION
-          ================================================= */}
+                <Field htmlFor="bestSeason" label="Best season">
+                  <input
+                    id="bestSeason"
+                    value={bestSeason}
+                    onChange={(e) => setBestSeason(e.target.value)}
+                    placeholder="e.g. December - April"
+                    className={inputClass}
+                  />
+                </Field>
 
-          <section className="form-card">
+                <Field htmlFor="bestTime" label="Best time">
+                  <input
+                    id="bestTime"
+                    value={bestTime}
+                    onChange={(e) => setBestTime(e.target.value)}
+                    placeholder="e.g. 6:00 AM - 10:00 AM"
+                    className={inputClass}
+                  />
+                </Field>
 
-            <div className="section-heading">
+                <Field htmlFor="visitDuration" label="Visit duration">
+                  <input
+                    id="visitDuration"
+                    value={visitDuration}
+                    onChange={(e) => setVisitDuration(e.target.value)}
+                    placeholder="e.g. 2 - 3 hours"
+                    className={inputClass}
+                  />
+                </Field>
 
-              <div className="section-icon">
-                🌿
-              </div>
+                <Field htmlFor="entranceFee" label="Entrance fee">
+                  <input
+                    id="entranceFee"
+                    value={entranceFee}
+                    onChange={(e) => setEntranceFee(e.target.value)}
+                    placeholder="e.g. Rs. 500 / Free"
+                    className={inputClass}
+                  />
+                </Field>
 
-              <div>
-                <h2>
-                  Visit Information
-                </h2>
+                <Field htmlFor="openingHours" label="Opening hours">
+                  <input
+                    id="openingHours"
+                    value={openingHours}
+                    onChange={(e) => setOpeningHours(e.target.value)}
+                    placeholder="e.g. 6:00 AM - 6:00 PM"
+                    className={inputClass}
+                  />
+                </Field>
 
-                <p>
-                  Help travelers
-                  plan their visit.
-                </p>
-              </div>
-
-            </div>
-
-            <div className="form-grid">
-
-              {/* DIFFICULTY */}
-
-              <div className="form-group">
-
-                <label>
-                  Difficulty
-                </label>
-
-                <select
-                  value={
-                    difficulty
-                  }
-                  onChange={(e) =>
-                    setDifficulty(
-                      e.target.value
-                    )
-                  }
+                <Field
+                  htmlFor="distanceFromColombo"
+                  label="Distance from Colombo (km)"
                 >
+                  <input
+                    id="distanceFromColombo"
+                    type="number"
+                    min="0"
+                    step="0.1"
+                    value={distanceFromColombo}
+                    onChange={(e) => setDistanceFromColombo(e.target.value)}
+                    placeholder="e.g. 180"
+                    className={inputClass}
+                  />
+                </Field>
 
-                  <option value="Easy">
-                    Easy
-                  </option>
-
-                  <option value="Moderate">
-                    Moderate
-                  </option>
-
-                  <option value="Hard">
-                    Hard
-                  </option>
-
-                  <option value="Very Hard">
-                    Very Hard
-                  </option>
-
-                </select>
-
+                <Field htmlFor="accessibility" label="Accessibility">
+                  <input
+                    id="accessibility"
+                    value={accessibility}
+                    onChange={(e) => setAccessibility(e.target.value)}
+                    placeholder="e.g. Moderate trail"
+                    className={inputClass}
+                  />
+                </Field>
               </div>
+            </Section>
 
-              {/* BEST SEASON */}
+            {/* TRAVEL & ACCESS */}
+            <Section
+              id="travel"
+              icon="🚗"
+              tint="bg-sky-50"
+              title="Getting there"
+              subtitle="Give visitors useful transportation information."
+            >
+              <div className="grid gap-5 sm:grid-cols-2">
+                <Field htmlFor="transport" label="Transport">
+                  <select
+                    id="transport"
+                    value={transport}
+                    onChange={(e) => setTransport(e.target.value)}
+                    className={inputClass}
+                  >
+                    <option value="">Select transport</option>
 
-              <div className="form-group">
-
-                <label>
-                  Best Season
-                </label>
-
-                <input
-                  value={
-                    bestSeason
-                  }
-                  onChange={(e) =>
-                    setBestSeason(
-                      e.target.value
-                    )
-                  }
-                  placeholder="e.g. December - April"
-                />
-
-              </div>
-
-              {/* BEST TIME */}
-
-              <div className="form-group">
-
-                <label>
-                  Best Time
-                </label>
-
-                <input
-                  value={
-                    bestTime
-                  }
-                  onChange={(e) =>
-                    setBestTime(
-                      e.target.value
-                    )
-                  }
-                  placeholder="e.g. 6:00 AM - 10:00 AM"
-                />
-
-              </div>
-
-              {/* VISIT DURATION */}
-
-              <div className="form-group">
-
-                <label>
-                  Visit Duration
-                </label>
-
-                <input
-                  value={
-                    visitDuration
-                  }
-                  onChange={(e) =>
-                    setVisitDuration(
-                      e.target.value
-                    )
-                  }
-                  placeholder="e.g. 2 - 3 hours"
-                />
-
-              </div>
-
-              {/* ENTRANCE FEE */}
-
-              <div className="form-group">
-
-                <label>
-                  Entrance Fee
-                </label>
-
-                <input
-                  value={
-                    entranceFee
-                  }
-                  onChange={(e) =>
-                    setEntranceFee(
-                      e.target.value
-                    )
-                  }
-                  placeholder="e.g. Rs. 500 / Free"
-                />
-
-              </div>
-
-              {/* OPENING HOURS */}
-
-              <div className="form-group">
-
-                <label>
-                  Opening Hours
-                </label>
-
-                <input
-                  value={
-                    openingHours
-                  }
-                  onChange={(e) =>
-                    setOpeningHours(
-                      e.target.value
-                    )
-                  }
-                  placeholder="e.g. 6:00 AM - 6:00 PM"
-                />
-
-              </div>
-
-              {/* DISTANCE */}
-
-              <div className="form-group">
-
-                <label>
-                  Distance from Colombo (km)
-                </label>
-
-                <input
-                  type="number"
-                  min="0"
-                  step="0.1"
-                  value={
-                    distanceFromColombo
-                  }
-                  onChange={(e) =>
-                    setDistanceFromColombo(
-                      e.target.value
-                    )
-                  }
-                  placeholder="e.g. 180"
-                />
-
-              </div>
-
-              {/* ACCESSIBILITY */}
-
-              <div className="form-group">
-
-                <label>
-                  Accessibility
-                </label>
-
-                <input
-                  value={
-                    accessibility
-                  }
-                  onChange={(e) =>
-                    setAccessibility(
-                      e.target.value
-                    )
-                  }
-                  placeholder="e.g. Moderate trail"
-                />
-
-              </div>
-
-            </div>
-
-          </section>
-
-          {/* =================================================
-              TRAVEL & ACCESS
-          ================================================= */}
-
-          <section className="form-card">
-
-            <div className="section-heading">
-
-              <div className="section-icon">
-                🚗
-              </div>
-
-              <div>
-                <h2>
-                  Travel & Access
-                </h2>
-
-                <p>
-                  Give visitors
-                  useful transportation
-                  information.
-                </p>
-              </div>
-
-            </div>
-
-            <div className="form-grid">
-
-              {/* TRANSPORT */}
-
-              <div className="form-group">
-
-                <label>
-                  Transport
-                </label>
-
-                <select
-                  value={
-                    transport
-                  }
-                  onChange={(e) =>
-                    setTransport(
-                      e.target.value
-                    )
-                  }
-                >
-
-                  <option value="">
-                    Select transport
-                  </option>
-
-                  {TRANSPORT_OPTIONS.map(
-                    (item) => (
-                      <option
-                        key={item}
-                        value={item}
-                      >
+                    {TRANSPORT_OPTIONS.map((item) => (
+                      <option key={item} value={item}>
                         {item}
                       </option>
-                    )
-                  )}
+                    ))}
+                  </select>
+                </Field>
 
-                </select>
-
+                <Field htmlFor="roadCondition" label="Road condition">
+                  <select
+                    id="roadCondition"
+                    value={roadCondition}
+                    onChange={(e) => setRoadCondition(e.target.value)}
+                    className={inputClass}
+                  >
+                    <option value="Excellent">Excellent</option>
+                    <option value="Good">Good</option>
+                    <option value="Moderate">Moderate</option>
+                    <option value="Poor">Poor</option>
+                  </select>
+                </Field>
               </div>
+            </Section>
 
-              {/* ROAD CONDITION */}
-
-              <div className="form-group">
-
-                <label>
-                  Road Condition
-                </label>
-
-                <select
-                  value={
-                    roadCondition
-                  }
-                  onChange={(e) =>
-                    setRoadCondition(
-                      e.target.value
-                    )
-                  }
-                >
-
-                  <option value="Excellent">
-                    Excellent
-                  </option>
-
-                  <option value="Good">
-                    Good
-                  </option>
-
-                  <option value="Moderate">
-                    Moderate
-                  </option>
-
-                  <option value="Poor">
-                    Poor
-                  </option>
-
-                </select>
-
-              </div>
-
-            </div>
-
-          </section>
-
-          {/* =================================================
-              ACTIVITIES
-          ================================================= */}
-
-          <section className="form-card">
-
-            <div className="section-heading">
-
-              <div className="section-icon">
-                🥾
-              </div>
-
-              <div>
-                <h2>
-                  Activities
-                </h2>
-
-                <p>
-                  Select activities
-                  visitors can enjoy.
-                </p>
-              </div>
-
-            </div>
-
-            <div className="activity-grid">
-
-              {ACTIVITIES.map(
-                (activity) => {
-
-                  const selected =
-                    activities.includes(
-                      activity
-                    );
+            {/* ACTIVITIES */}
+            <Section
+              id="activities"
+              icon="🥾"
+              tint="bg-indigo-50"
+              title="Activities"
+              subtitle="Select the activities visitors can enjoy."
+            >
+              <div className="flex flex-wrap gap-2.5">
+                {ACTIVITIES.map((activity) => {
+                  const selected = activities.includes(activity);
 
                   return (
                     <button
-                      key={
-                        activity
-                      }
+                      key={activity}
                       type="button"
-                      className={`activity-chip ${
+                      aria-pressed={selected}
+                      onClick={() => handleActivityChange(activity)}
+                      className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-100 ${
                         selected
-                          ? "selected"
-                          : ""
+                          ? "border-indigo-600 bg-indigo-600 text-white shadow-sm"
+                          : "border-slate-200 bg-white text-slate-600 hover:border-indigo-300 hover:text-indigo-700"
                       }`}
-                      onClick={() =>
-                        handleActivityChange(
-                          activity
-                        )
-                      }
                     >
-
-                      <span>
-                        {selected
-                          ? "✓"
-                          : "+"}
+                      <span aria-hidden className="text-xs">
+                        {selected ? "✓" : "+"}
                       </span>
-
                       {activity}
-
                     </button>
                   );
-                }
+                })}
+              </div>
+            </Section>
+
+            {/* SAFETY */}
+            <Section
+              id="safety"
+              icon="⚠️"
+              tint="bg-rose-50"
+              title="Safety information"
+              subtitle="Help visitors understand possible risks."
+            >
+              <div className="grid gap-5 sm:grid-cols-2">
+                <Field htmlFor="safetyLevel" label="Safety level">
+                  <select
+                    id="safetyLevel"
+                    value={safetyLevel}
+                    onChange={(e) => setSafetyLevel(e.target.value)}
+                    className={inputClass}
+                  >
+                    <option value="Low">Low</option>
+                    <option value="Moderate">Moderate</option>
+                    <option value="High">High</option>
+                  </select>
+                </Field>
+
+                <Field htmlFor="safetyTips" label="Safety tips" full>
+                  <textarea
+                    id="safetyTips"
+                    value={safetyTips}
+                    onChange={(e) => setSafetyTips(e.target.value)}
+                    rows={4}
+                    placeholder="e.g. Wear proper shoes and carry drinking water..."
+                    className={inputClass}
+                  />
+                </Field>
+
+                <Field htmlFor="warnings" label="Warnings" full>
+                  <textarea
+                    id="warnings"
+                    value={warnings}
+                    onChange={(e) => setWarnings(e.target.value)}
+                    rows={4}
+                    placeholder="e.g. Strong currents during heavy rain..."
+                    className={inputClass}
+                  />
+                </Field>
+              </div>
+            </Section>
+
+            {/* HERO IMAGE */}
+            <Section
+              id="photo"
+              icon="📸"
+              tint="bg-violet-50"
+              title="Hero image"
+              subtitle="Upload a main photo that represents this place."
+            >
+              {!imagePreview ? (
+                <label className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 px-6 py-12 text-center transition focus-within:border-indigo-500 focus-within:ring-4 focus-within:ring-indigo-100 hover:border-indigo-400 hover:bg-indigo-50/40">
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleImageChange}
+                    className="sr-only"
+                  />
+
+                  <span className="text-3xl" aria-hidden>
+                    📷
+                  </span>
+
+                  <strong className="text-sm font-semibold text-slate-800">
+                    Click to upload an image
+                  </strong>
+
+                  <span className="text-xs text-slate-500">
+                    JPG, PNG or WEBP, up to 5MB
+                  </span>
+                </label>
+              ) : (
+                <div className="space-y-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={imagePreview}
+                    alt="Place preview"
+                    className="h-72 w-full rounded-2xl border border-slate-200 object-cover"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={removeImage}
+                    className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-rose-100"
+                  >
+                    Remove image
+                  </button>
+                </div>
               )}
+            </Section>
 
-            </div>
-
-          </section>
-
-          {/* =================================================
-              SAFETY
-          ================================================= */}
-
-          <section className="form-card">
-
-            <div className="section-heading">
-
-              <div className="section-icon">
-                ⚠️
-              </div>
-
-              <div>
-                <h2>
-                  Safety Information
-                </h2>
-
-                <p>
-                  Help visitors
-                  understand possible
-                  risks.
-                </p>
-              </div>
-
-            </div>
-
-            <div className="form-grid">
-
-              {/* SAFETY LEVEL */}
-
-              <div className="form-group">
-
-                <label>
-                  Safety Level
-                </label>
-
-                <select
-                  value={
-                    safetyLevel
-                  }
-                  onChange={(e) =>
-                    setSafetyLevel(
-                      e.target.value
-                    )
-                  }
-                >
-
-                  <option value="Low">
-                    Low
-                  </option>
-
-                  <option value="Moderate">
-                    Moderate
-                  </option>
-
-                  <option value="High">
-                    High
-                  </option>
-
-                </select>
-
-              </div>
-
-              {/* SAFETY TIPS */}
-
-              <div className="form-group full">
-
-                <label>
-                  Safety Tips
-                </label>
-
+            {/* HIDDEN TIPS */}
+            <Section
+              id="tips"
+              icon="💡"
+              tint="bg-sky-50"
+              title="Local tips"
+              subtitle="Share useful local knowledge with explorers."
+            >
+              <Field htmlFor="hiddenTips" label="Hidden tips">
                 <textarea
-                  value={
-                    safetyTips
+                  id="hiddenTips"
+                  value={hiddenTips}
+                  onChange={(e) => setHiddenTips(e.target.value)}
+                  rows={5}
+                  placeholder={
+                    "Add one tip per line, for example:\nVisit before 8 AM for fewer crowds.\nBring water for the trail."
                   }
-                  onChange={(e) =>
-                    setSafetyTips(
-                      e.target.value
-                    )
-                  }
-                  rows={4}
-                  placeholder="e.g. Wear proper shoes and carry drinking water..."
+                  className={inputClass}
                 />
+              </Field>
+            </Section>
 
-              </div>
+            {/* SUBMIT */}
+            <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/90 backdrop-blur">
+              <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
+                <div className="min-w-0">
+                  <strong className="block text-base font-semibold text-slate-900">
+                    Your place will be reviewed
+                  </strong>
 
-              {/* WARNINGS */}
-
-              <div className="form-group full">
-
-                <label>
-                  Warnings
-                </label>
-
-                <textarea
-                  value={
-                    warnings
-                  }
-                  onChange={(e) =>
-                    setWarnings(
-                      e.target.value
-                    )
-                  }
-                  rows={4}
-                  placeholder="e.g. Strong currents during heavy rain..."
-                />
-
-              </div>
-
-            </div>
-
-          </section>
-
-          {/* =================================================
-              HERO IMAGE
-          ================================================= */}
-
-          <section className="form-card">
-
-            <div className="section-heading">
-
-              <div className="section-icon">
-                📸
-              </div>
-
-              <div>
-                <h2>
-                  Hero Image
-                </h2>
-
-                <p>
-                  Upload a main image
-                  representing this
-                  place.
-                </p>
-              </div>
-
-            </div>
-
-            {!imagePreview ? (
-              <label className="image-upload">
-
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={
-                    handleImageChange
-                  }
-                />
-
-                <div className="upload-icon">
-                  📷
+                  <p className="hidden text-base text-slate-800 sm:block">
+                    Submitted places are reviewed before appearing publicly.
+                  </p>
                 </div>
 
-                <strong>
-                  Click to upload an image
-                </strong>
-
-                <span>
-                  JPG, PNG or WEBP ·
-                  Maximum 5MB
-                </span>
-
-              </label>
-            ) : (
-              <div className="image-preview-wrapper">
-
-                <img src={
-                    imagePreview
-                  }
-                  alt="Place preview"
-                  className="image-preview"
-                />
-
-                <button type="button" onClick={removeImage}
-                  className="remove-image">
-                  Remove image
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-200 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {submitting ? (
+                    <>
+                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                      Submitting...
+                    </>
+                  ) : (
+                    "Submit place"
+                  )}
                 </button>
-
               </div>
-            )}
-
-          </section>
-
-          {/* =================================================
-              HIDDEN TIPS
-          ================================================= */}
-
-          <section className="form-card">
-
-            <div className="section-heading">
-
-              <div className="section-icon">
-                💡
-              </div>
-
-              <div>
-                <h2>
-                  Hidden Tips
-                </h2>
-
-                <p>
-                  Share useful local
-                  knowledge with
-                  explorers.
-                </p>
-              </div>
-
             </div>
-
-            <div className="form-group">
-
-              <label>
-                Hidden Tips
-              </label>
-
-              <textarea
-                value={
-                  hiddenTips
-                }
-                onChange={(e) =>
-                  setHiddenTips(
-                    e.target.value
-                  )
-                }
-                rows={5}
-                placeholder={"Add one tip per line, for example:\nVisit before 8 AM for fewer crowds.\nBring water for the trail."}
-              />
-
-            </div>
-
-          </section>
-
-          {/* =================================================
-              SUBMIT
-          ================================================= */}
-
-          <div className="submit-area">
-
-            <div>
-
-              <strong>
-                Your place will be reviewed
-              </strong>
-
-              <p>
-                Submitted places are
-                reviewed before
-                appearing publicly.
-              </p>
-
-            </div>
-
-            <button
-              type="submit"
-              className="submit-button"
-              disabled={
-                submitting
-              }
-            >
-
-              {submitting ? (
-                <>
-                  <span className="button-spinner" />
-
-                  Submitting...
-                </>
-              ) : (
-                <>
-                  Submit Place →
-                </>
-              )}
-
-            </button>
-
-          </div>
-
-        </form>
+          </form>
+        </div>
       </div>
     </main>
   );
