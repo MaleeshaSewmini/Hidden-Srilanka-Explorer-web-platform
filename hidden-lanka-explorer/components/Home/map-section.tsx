@@ -54,6 +54,16 @@ export default function PlaceLocationPicker({
       attribution: TILE_LAYER_ATTRIBUTION,
     }).addTo(map);
 
+    const resizeObserver =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(() => {
+            if (container.clientWidth && container.clientHeight) {
+              map.invalidateSize({ pan: false });
+            }
+          });
+    resizeObserver?.observe(container);
+
     const handleClick = (event: L.LeafletMouseEvent) => {
       onLocationChangeRef.current(
         Number(event.latlng.lat.toFixed(6)),
@@ -63,6 +73,7 @@ export default function PlaceLocationPicker({
     map.on("click", handleClick);
 
     return () => {
+      resizeObserver?.disconnect();
       map.off("click", handleClick);
       map.remove();
       if (mapRef.current === map) {
