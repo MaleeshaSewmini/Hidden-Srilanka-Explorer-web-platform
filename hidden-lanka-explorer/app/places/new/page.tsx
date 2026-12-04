@@ -1300,7 +1300,7 @@ export default function AddPlacePage() {
                     Your place will be reviewed
                   </strong>
 
-                  <p className="hidden text-base text-slate-800 sm:block">
+                  <p className="hidden text-base text-slate-500 sm:block">
                     Submitted places are reviewed before appearing publicly.
                   </p>
                 </div>

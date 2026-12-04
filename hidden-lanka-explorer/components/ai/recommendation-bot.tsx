@@ -263,7 +263,7 @@ export default function RecommendationBot() {
       {
         id: "welcome",
         sender: "ai",
-        text: "Ayubowan! 🙏 I'm your Lanka AI Guide, specialized in discovering Sri Lanka's untold places, secluded waterfalls, secret beaches, and mountain trails.\n\nTell me your travel style, region, or who you're traveling with — or pick a suggestion below.",
+        text: "Ayubowan! 🙏 I'm your CeylonTrail AI Guide, specialized in discovering Sri Lanka's untold places, secluded waterfalls, secret beaches, and mountain trails.\n\nTell me your travel style, region, or who you're traveling with - or pick a suggestion below.",
         timestamp: now(),
       },
     ]);
@@ -405,7 +405,7 @@ export default function RecommendationBot() {
           type="button"
           onClick={() => setIsOpen(true)}
           aria-label="Open AI Travel Guide"
-          title="Ask Lanka AI Guide"
+          title="Ask CeylonTrail AI Guide"
           style={{ fontFamily: FONT_STACK }}
           className="fixed bottom-6 left-6 z-[9990] flex cursor-pointer items-center gap-2.5 rounded-full bg-zinc-900 py-3 pl-3 pr-5 text-white shadow-[0_8px_30px_rgba(0,0,0,0.25)] transition duration-200 hover:-translate-y-0.5 hover:bg-zinc-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500 active:scale-95"
         >
@@ -422,7 +422,7 @@ export default function RecommendationBot() {
       {isOpen && (
         <div
           role="dialog"
-          aria-label="Lanka AI Guide"
+          aria-label="CeylonTrail AI Guide"
           style={{ fontFamily: FONT_STACK }}
           className={`fixed z-[9995] flex flex-col overflow-hidden border border-zinc-200 bg-white text-zinc-900 shadow-[0_24px_80px_rgba(0,0,0,0.22)] transition-[inset,width,height,border-radius] duration-200 ${
             isExpanded
@@ -435,8 +435,8 @@ export default function RecommendationBot() {
             <div className="flex items-center gap-3">
               <AiAvatar size={36} />
               <div className="leading-tight">
-                <h3 className="text-[15px] font-semibold text-zinc-900">Lanka AI Guide</h3>
-                <p className="text-xs text-zinc-500">Hidden Sri Lanka explorer</p>
+                <h3 className="text-[15px] font-semibold text-zinc-900">CeylonTRAIL AI Guide</h3>
+                <p className="text-base text-zinc-500">Hidden Sri Lanka explorer</p>
               </div>
             </div>
 

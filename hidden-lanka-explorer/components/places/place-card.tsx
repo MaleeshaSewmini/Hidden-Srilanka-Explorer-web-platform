@@ -182,7 +182,7 @@ export default function PlaceCard({ place }: PlaceCardProps) {
               <dd className="font-semibold">{difficultyText}</dd>
             </div>
             <div>
-              <dt className="text-sm text-neutral-700">Best season</dt>
+              <dt className="text-base text-neutral-800">Best Season</dt>
               <dd className="font-semibold">{seasonText}</dd>
             </div>
           </dl>
@@ -192,7 +192,7 @@ export default function PlaceCard({ place }: PlaceCardProps) {
             <button
               type="button"
               onClick={() => setShowModal(true)}
-              className="flex min-h-11 w-full items-center justify-center rounded-lg bg-green-700 px-4 text-base font-semibold text-white hover:bg-green-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-green-700/50"
+              className="flex min-h-11 w-full items-center justify-center rounded-lg bg-green-900 px-4 text-base font-semibold text-white hover:bg-green-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-green-800/50"
             >
               View details
             </button>

@@ -104,7 +104,7 @@ function BulletList({ items }: { items: string[] }) {
 function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div className="py-3 sm:px-4 sm:first:pl-0">
-      <dt className="text-sm text-neutral-700">{label}</dt>
+      <dt className="text-base text-neutral-900">{label}</dt>
       <dd className="mt-0.5 text-base font-semibold text-black">{value}</dd>
     </div>
   );
@@ -185,7 +185,7 @@ export default function PlaceDetailModal({
   const transport = formatList(place.transport);
 
   const facts = [
-    { label: "Best season", value: place.best_season || place.season || "Year-round" },
+    { label: "Best Season", value: place.best_season || place.season || "Year-round" },
     { label: "Best time of day", value: place.best_time || "Morning or afternoon" },
     { label: "Time needed", value: place.visit_duration || "1 to 3 hours" },
     { label: "Road", value: place.road_condition || "Accessible" },
@@ -299,7 +299,7 @@ export default function PlaceDetailModal({
                 <div className="flex gap-3 rounded-xl border-l-4 border-green-700 bg-green-50 p-4">
                   <Lightbulb size={22} className="mt-0.5 shrink-0 text-green-800" />
                   <div>
-                    <h3 className="text-base font-bold text-black">Local tip</h3>
+                    <h3 className="text-base font-bold text-black">Local Tip</h3>
                     <div className="mt-2 text-base leading-7 text-black">
                       <BulletList items={toBullets(place.hidden_tips)} />
                     </div>
@@ -312,13 +312,13 @@ export default function PlaceDetailModal({
                   <dl className="grid gap-3 text-base text-black sm:grid-cols-2">
                     {place.entrance_fee && (
                       <div>
-                        <dt className="text-sm text-neutral-700">Entrance fee</dt>
+                        <dt className="text-sm text-neutral-700">Entrance Fee</dt>
                         <dd className="font-semibold">{place.entrance_fee}</dd>
                       </div>
                     )}
                     {place.opening_hours && (
                       <div>
-                        <dt className="text-sm text-neutral-700">Opening hours</dt>
+                        <dt className="text-base text-neutral-700">Opening Hours</dt>
                         <dd className="font-semibold">{place.opening_hours}</dd>
                       </div>
                     )}
@@ -331,19 +331,19 @@ export default function PlaceDetailModal({
                   <dl className="grid gap-x-6 gap-y-3 text-base text-black sm:grid-cols-2">
                     {place.address && (
                       <div>
-                        <dt className="text-sm text-neutral-700">Address</dt>
+                        <dt className="text-base text-neutral-700">Address</dt>
                         <dd className="font-semibold">{place.address}</dd>
                       </div>
                     )}
                     {place.nearest_town && (
                       <div>
-                        <dt className="text-sm text-neutral-700">Nearest town</dt>
+                        <dt className="text-base text-neutral-700">Nearest Town</dt>
                         <dd className="font-semibold">{place.nearest_town}</dd>
                       </div>
                     )}
                     {hasCoords && (
                       <div>
-                        <dt className="text-sm text-neutral-700">Coordinates</dt>
+                        <dt className="text-base text-neutral-700">Coordinates</dt>
                         <dd className="font-semibold">
                           {place.latitude!.toFixed(5)}, {place.longitude!.toFixed(5)}
                         </dd>
@@ -351,7 +351,7 @@ export default function PlaceDetailModal({
                     )}
                     {place.accessibility && (
                       <div>
-                        <dt className="text-sm text-neutral-700">Accessibility</dt>
+                        <dt className="text-base text-neutral-700">Accessibility</dt>
                         <dd className="font-semibold">{place.accessibility}</dd>
                       </div>
                     )}
@@ -359,7 +359,7 @@ export default function PlaceDetailModal({
 
                   {transport.length > 0 && (
                     <p className="mt-3 text-base text-black">
-                      <span className="text-neutral-700">Suitable transport: </span>
+                      <span className="text-neutral-700">Suitable Transport: </span>
                       <strong>{transport.join(", ")}</strong>
                     </p>
                   )}
@@ -399,7 +399,7 @@ export default function PlaceDetailModal({
                       <p className="whitespace-pre-line">{place.safety_tips}</p>
                     )}
                     {place.warnings && (
-                      <div className="flex items-start gap-2 rounded-xl border-l-4 border-amber-500 bg-amber-50 p-4">
+                      <div className="flex items-start gap-2 rounded-xl border-l-4 border-amber-500 bg-amber-30 p-4">
                         <TriangleAlert
                           size={20}
                           className="mt-1 shrink-0 text-amber-700"
@@ -430,7 +430,7 @@ export default function PlaceDetailModal({
                 className={`inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-base font-semibold focus:outline-none focus-visible:ring-4 focus-visible:ring-green-700/50 ${
                   inTrip
                     ? "bg-green-800 text-white hover:bg-green-900"
-                    : "bg-green-700 text-white hover:bg-green-800"
+                    : "bg-green-700 text-white hover:bg-green-900"
                 }`}
               >
                 <Bookmark size={18} fill={inTrip ? "currentColor" : "none"} />

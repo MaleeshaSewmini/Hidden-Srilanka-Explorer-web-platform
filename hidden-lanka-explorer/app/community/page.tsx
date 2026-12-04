@@ -218,7 +218,7 @@ const STYLES = `
 
 /* left nav */
 .cm-navcard{ background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px 10px; }
-.cm-navlabel{ margin:0 8px 8px; font-size:16px; font-weight:600; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+.cm-navlabel{ margin:0 8px 8px; font-size:16px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
 .cm-nav{ display:flex; flex-direction:column; gap:2px; }
 .cm-navbtn{ display:flex; align-items:center; gap:10px; width:100%; padding:9px 10px; border-radius:8px; font-size:15px; font-weight:500; color:var(--text); text-align:left; cursor:pointer; transition:background .2s, color .2s; }
 .cm-navbtn svg{ flex-shrink:0; color:var(--muted); }
@@ -234,8 +234,8 @@ const STYLES = `
 .cm-stat .cm-link{ margin-top:14px; font-size:14px; }
 
 /* banner */
-.cm-banner{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px 20px; padding:16px 20px; background:var(#898b88); border:1px solid #898b88; border-radius:12px; }
-.cm-banner b{ display:block; font-size:15px; color:var(white); } .cm-banner span{ font-size:16px; color:var(--muted); }
+.cm-banner{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px 20px; padding:16px 20px; background:var(#898b88); border:1px solid #898b88; border-radius:10px; }
+.cm-banner b{ display:block; font-size:15px; color:var(white); } .cm-banner span{ font-size:16px; color:var(black); }
 
 /* panel head */
 .cm-panel{ margin-top:22px; }
@@ -274,9 +274,9 @@ const STYLES = `
 .cm-reply{ display:flex; justify-content:space-between; gap:10px; margin-bottom:12px; font-size:13px; }
 .cm-reply p{ margin:2px 0 0; color:var(--text); } .cm-reply .nm{ font-weight:700; color:var(--ink); } .cm-reply small{ margin-left:8px; font-size:11px; color:var(--muted); }
 .cm-inline{ display:flex; gap:8px; }
-.cm-inline input{ flex:1; min-width:0; padding:9px 12px; font-size:13px; color:var(--ink); background:#fff; border:1px solid var(--line); border-radius:8px; }
+.cm-inline input{ flex:1; min-width:0; padding:9px 12px; font-size:15px; color:var(--ink); background:#fff; border:1px solid var(--line); border-radius:8px; }
 .cm-inline input:focus{ outline:none; border-color:var(--green2); box-shadow:0 0 0 3px rgba(29,88,68,.12); }
-.cm-meta{ font-size:12px; color:var(--muted); }
+.cm-meta{ font-size:15px; color:var(--muted); }
 
 /* discussions */
 .cm-qhead{ display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
@@ -1487,13 +1487,13 @@ export default function CommunityPage() {
 
             <div className="cm-cta cm-fade" style={{ ["--d" as string]: 1 }}>
               <button type="button" onClick={() => openModal("review")} className="cm-btn amber">
-                Write a review
+                Write a Review
               </button>
               <button type="button" onClick={() => openModal("discussion")} className="cm-textbtn">
-                Ask the community <ArrowRight size={14} aria-hidden />
+                Ask the Community <ArrowRight size={14} aria-hidden />
               </button>
               <button type="button" onClick={() => openModal("tip")} className="cm-textbtn">
-                Share a trail tip
+                Share a Trail tip
               </button>
             </div>
             
@@ -1545,7 +1545,7 @@ export default function CommunityPage() {
         <div className="container-main">
           <div className="cm-filter-top">
             <div>
-              <h2>Find your corner of the island</h2>
+              <h2>Find Your Corner of the Island</h2>
               <p>Follow the places you’re curious about.</p>
             </div>
             <div className="cm-search">
@@ -1667,11 +1667,11 @@ export default function CommunityPage() {
             <main style={{ minWidth: 0 }}>
               <div className="cm-banner">
                 <div>
-                  <b>Every discovery has a story.</b>
+                  <b>Every Discovery has a story.</b>
                   <span>Share yours with fellow explorers.</span>
                 </div>
                 <button type="button" onClick={() => openModal("review")} className="cm-btn dark">
-                  Write a review
+                  Write a Review
                 </button>
               </div>
 
@@ -1782,7 +1782,7 @@ export default function CommunityPage() {
                                       aria-label="Remove comment"
                                       className="cm-act rm"
                                     >
-                                      <Trash2 size={13} />
+                                      <Trash2 size={15} />
                                     </button>
                                   </div>
                                 ))}
