@@ -253,7 +253,7 @@ export default function TripWizardModal({
               <h2 className="font-display text-lg sm:text-xl font-bold text-[#0b2417]">
                 Create Personalized Trip
               </h2>
-              <div className="text-xs text-[#718078]">
+              <div className="text-base text-[#718078]">
                 Step {step} of 3 · Custom algorithmic planning without AI
               </div>
             </div>
