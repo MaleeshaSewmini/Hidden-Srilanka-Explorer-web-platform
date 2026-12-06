@@ -1,6 +1,6 @@
 # Hidden Lanka Explorer
 
-**Hidden Lanka Explorer** is a full-stack travel and community platform for discovering, planning, and sharing hidden places across Sri Lanka. It combines destination discovery, interactive maps, trip planning, community features, and AI-powered recommendations.
+**Hidden Lanka Explorer** is a full-stack travel and community platform for discovering, planning, and sharing hidden places across Sri Lanka. It combines destination discovery, interactive maps, trip planning, traveler profiles, community features, and AI-assisted travel guidance.
 
 > Live application and source: [Hidden-Srilanka-Explorer-web-platform](https://github.com/MaleeshaSewmini/Hidden-Srilanka-Explorer-web-platform)
 
@@ -218,9 +218,9 @@ GEMINI_MODEL=gemini-3.5-flash-lite
 
 - Never commit `.env.local`, real API keys, passwords, database credentials, or private tokens.
 - The project `.gitignore` ignores `.env*` files while explicitly allowing `.env.example` to be committed. Keep that example limited to variable names and safe placeholders.
-- Treat every variable prefixed with `NEXT_PUBLIC_` as browser-visible. Only use that prefix for values intended to be public. Supabase Row Level Security (RLS) policies must protect data; a publishable key is not a substitute for authorization.
+- Treat every variable prefixed with `NEXT_PUBLIC_` as browser-visible. Only use that prefix for values intended to be public. Supabase Row Level Security (RLS) policies must protect data; a public Supabase key is not a database bypass.
 - Keep `GEMINI_API_KEY` server-side and out of client components, browser code, logs, and error messages. Do not expose it through a `NEXT_PUBLIC_` variable.
-- For production and preview deployments, configure credentials in your hosting provider's environment-variable/secret settings (for example, Vercel Project Settings → Environment Variables), not in source files. Limit each secret to the environments that need it.
+- For production and preview deployments, configure credentials in your hosting provider's environment-variable/secret settings (for example, Vercel Project Settings → Environment Variables), not in source files.
 - If a credential is accidentally committed or exposed, revoke/rotate it with its provider immediately. Removing it in a later commit does not make the exposed credential safe.
 
 ---
@@ -233,7 +233,7 @@ The project includes configuration for common TypeScript and Next.js code-qualit
 - **TypeScript:** `tsconfig.json` enables `strict` mode. Run `npx tsc --noEmit` from `hidden-lanka-explorer` to check types without generating output.
 - **Git ignore rules:** `.gitignore` excludes dependencies, generated Next.js/build files, logs, and local environment files while keeping `.env.example` tracked.
 
-There is no separate Prettier configuration in the project at this time. ESLint provides linting, but it is not a replacement for a dedicated code formatter. If the team adopts Prettier, add its configuration and scripts here so contributors can use the same formatting rules.
+There is no separate Prettier configuration in the project at this time. ESLint provides linting, but it is not a replacement for a dedicated code formatter. If the team adopts Prettier, add its configuration and scripts explicitly.
 
 ---
 
@@ -367,4 +367,6 @@ Please keep features accessible, responsive, and consistent with the existing Ne
 
 ## License
 
-Add a license file to the repository if you want to define reuse and distribution terms clearly. No license is currently declared in the repository metadata.
+This project is licensed under the **MIT License**.
+
+See the [MIT License](https://github.com/MaleeshaSewmini/Hidden-Srilanka-Explorer-web-platform/blob/main/LICENSE) for full details.
