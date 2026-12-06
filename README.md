@@ -1,6 +1,6 @@
 # Hidden Lanka Explorer
 
-**Hidden Lanka Explorer** is a full-stack travel and community platform for discovering, planning, and sharing hidden places across Sri Lanka. It combines destination discovery, interactive maps, AI-powered recommendations, trip planning, reviews, social activity, profiles, badges, and authentication in one responsive Next.js experience.
+**Hidden Lanka Explorer** is a full-stack travel and community platform for discovering, planning, and sharing hidden places across Sri Lanka. It combines destination discovery, interactive maps, trip planning, community features, and AI-powered recommendations.
 
 > Live application and source: [Hidden-Srilanka-Explorer-web-platform](https://github.com/MaleeshaSewmini/Hidden-Srilanka-Explorer-web-platform)
 
@@ -13,6 +13,8 @@
 - [Project Structure](#project-structure)
 - [Getting Started](#getting-started)
 - [Environment Variables](#environment-variables)
+- [Secrets Management](#secrets-management)
+- [Code Quality and Type Safety](#code-quality-and-type-safety)
 - [Supabase Setup](#supabase-setup)
 - [Gemini AI Setup](#gemini-ai-setup)
 - [Available Scripts](#available-scripts)
@@ -137,7 +139,10 @@ Hidden-Srilanka-Explorer-web-platform/
     ├── lib/                  # Supabase clients, queries, types, AI, trips, and badges
     ├── public/               # Static assets and images
     ├── supabase/migrations/  # PostgreSQL/Supabase database migrations
-    ├── .env.example          # Example environment configuration
+    ├── .env.example          # Example environment configuration (safe placeholders only)
+    ├── .gitignore            # Ignores local secrets, dependencies, and build output
+    ├── eslint.config.mjs     # ESLint configuration
+    ├── tsconfig.json         # TypeScript compiler settings, including strict mode
     ├── package.json          # Dependencies and npm scripts
     └── next.config.ts        # Next.js configuration
 ```
@@ -205,7 +210,30 @@ GEMINI_MODEL=gemini-3.5-flash-lite
 | `GEMINI_API_KEY` | Server-side Google Gemini API key. Never prefix this value with `NEXT_PUBLIC_`. |
 | `GEMINI_MODEL` | Gemini model identifier used for AI recommendations. |
 
-Do not commit real API keys or `.env.local` to source control.
+`.env.example` is a template containing placeholder values, not real credentials. Copy it to `.env.local` for local development and replace the placeholders with your own values.
+
+---
+
+## Secrets Management
+
+- Never commit `.env.local`, real API keys, passwords, database credentials, or private tokens.
+- The project `.gitignore` ignores `.env*` files while explicitly allowing `.env.example` to be committed. Keep that example limited to variable names and safe placeholders.
+- Treat every variable prefixed with `NEXT_PUBLIC_` as browser-visible. Only use that prefix for values intended to be public. Supabase Row Level Security (RLS) policies must protect data; a publishable key is not a substitute for authorization.
+- Keep `GEMINI_API_KEY` server-side and out of client components, browser code, logs, and error messages. Do not expose it through a `NEXT_PUBLIC_` variable.
+- For production and preview deployments, configure credentials in your hosting provider's environment-variable/secret settings (for example, Vercel Project Settings → Environment Variables), not in source files. Limit each secret to the environments that need it.
+- If a credential is accidentally committed or exposed, revoke/rotate it with its provider immediately. Removing it in a later commit does not make the exposed credential safe.
+
+---
+
+## Code Quality and Type Safety
+
+The project includes configuration for common TypeScript and Next.js code-quality checks:
+
+- **ESLint:** `eslint.config.mjs` uses the Next.js Core Web Vitals and TypeScript configurations. Run `npm run lint` before opening a pull request or deploying.
+- **TypeScript:** `tsconfig.json` enables `strict` mode. Run `npx tsc --noEmit` from `hidden-lanka-explorer` to check types without generating output.
+- **Git ignore rules:** `.gitignore` excludes dependencies, generated Next.js/build files, logs, and local environment files while keeping `.env.example` tracked.
+
+There is no separate Prettier configuration in the project at this time. ESLint provides linting, but it is not a replacement for a dedicated code formatter. If the team adopts Prettier, add its configuration and scripts here so contributors can use the same formatting rules.
 
 ---
 
@@ -255,6 +283,7 @@ Run these commands from `hidden-lanka-explorer`:
 | `npm run build` | Create a production build. |
 | `npm run start` | Run the production build locally. |
 | `npm run lint` | Run ESLint checks. |
+| `npx tsc --noEmit` | Check TypeScript types without emitting files. |
 
 ---
 
@@ -308,7 +337,7 @@ Typical application data includes destinations, profiles, trips, reviews, commun
 - Use environment-specific Supabase projects or credentials.
 - Configure an allowed production callback URL in Supabase.
 - Keep private server keys out of browser-exposed variables.
-- Run `npm run lint` and `npm run build` before deploying.
+- Run `npm run lint`, `npx tsc --noEmit`, and `npm run build` before deploying.
 
 ---
 
@@ -322,10 +351,11 @@ git checkout -b feature/your-feature-name
 ```
 
 3. Make and test your changes.
-4. Run lint and build checks:
+4. Run lint, type, and build checks:
 
 ```bash
 npm run lint
+npx tsc --noEmit
 npm run build
 ```
 
