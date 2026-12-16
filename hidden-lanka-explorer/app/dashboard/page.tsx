@@ -1133,7 +1133,7 @@ export default function AdminDashboardPage() {
 
         {/* Footer */}
         <footer className="mt-8 flex flex-col gap-1 text-base text-[black] sm:flex-row sm:items-center sm:justify-between">
-          <span>Hidden Lanka Explorer</span>
+          <span>CeylonTrail</span>
           <span>Community discoveries. Thoughtfully reviewed.</span>
         </footer>
       </div>
