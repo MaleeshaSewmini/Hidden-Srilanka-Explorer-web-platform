@@ -97,7 +97,7 @@ export default function LocationSelector({
           type="button"
           onClick={handleDetectGPS}
           disabled={gpsLoading}
-          className="inline-flex items-center gap-2 rounded-xl border border-[#c99a43]/60 bg-white px-3.5 py-2 text-xs font-bold text-[#0b2417] shadow-sm transition hover:bg-[#c99a43] hover:text-[#0b2417] disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-xl border border-[#c99a43]/60 bg-white px-3.5 py-2 text-base font-bold text-[#0b2417] shadow-sm transition hover:bg-[#c99a43] hover:text-[#0b2417] disabled:opacity-50"
         >
           {gpsLoading ? (
             <>

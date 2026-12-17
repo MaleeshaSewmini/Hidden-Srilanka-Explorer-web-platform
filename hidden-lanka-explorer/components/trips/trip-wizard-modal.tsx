@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
+import { Roboto } from "next/font/google";
 import { LocationPoint, PlaceRecord, TransportMode, Trip, TripPreference } from "@/lib/trip-planner/types";
 import { SRI_LANKA_HUBS } from "@/lib/trip-planner/distance";
 import { getRecommendedPlaces } from "@/lib/trip-planner/recommendations";
@@ -14,10 +15,18 @@ import {
   Wallet,
   Car,
   Check,
+  Plus,
   ArrowRight,
   ArrowLeft,
   Clock,
+  ChevronDown,
 } from "lucide-react";
+
+const roboto = Roboto({
+  subsets: ["latin"],
+  weight: ["400", "500", "700"],
+  display: "swap",
+});
 
 interface TripWizardModalProps {
   isOpen: boolean;
@@ -57,6 +66,80 @@ const DISTRICTS_LIST = [
   "Kegalle",
   "Kurunegala",
 ];
+
+const STEP_TITLES = ["Trip basics", "Interests & style", "Choose your stops"];
+
+const controlClass =
+  "w-full bg-transparent font-[inherit] text-sm font-medium text-[#252A34] outline-none placeholder:text-neutral-400";
+
+function Field({
+  icon,
+  label,
+  hint,
+  chevron,
+  children,
+}: {
+  icon: ReactNode;
+  label: string;
+  hint?: ReactNode;
+  chevron?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <label className="relative block rounded-xl border border-neutral-200 bg-white px-4 py-3 transition hover:border-neutral-300 focus-within:border-[#252A34] focus-within:ring-2 focus-within:ring-[#252A34]/15">
+      <span className="flex items-center gap-1.5 text-xs font-medium text-neutral-500">
+        <span className="text-[#252A34]">{icon}</span>
+        {label}
+      </span>
+      <span className="mt-1.5 block">{children}</span>
+      {hint && <span className="mt-1 block text-xs text-neutral-500">{hint}</span>}
+      {chevron && (
+        <ChevronDown
+          size={16}
+          aria-hidden="true"
+          className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-neutral-400"
+        />
+      )}
+    </label>
+  );
+}
+
+function SegmentedControl<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  format,
+}: {
+  label: string;
+  options: readonly T[];
+  value: T;
+  onChange: (value: T) => void;
+  format?: (value: T) => string;
+}) {
+  return (
+    <div className="rounded-xl border border-neutral-200 bg-white p-3">
+      <p className="px-1 text-xs font-medium text-neutral-500">{label}</p>
+      <div className="mt-2 flex gap-1 rounded-lg border border-neutral-200 bg-white p-1" role="group" aria-label={label}>
+        {options.map((option) => (
+          <button
+            key={option}
+            type="button"
+            onClick={() => onChange(option)}
+            aria-pressed={value === option}
+            className={`flex-1 rounded-md px-2 py-2 text-xs font-medium capitalize transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#252A34] ${
+              value === option
+                ? "bg-[#252A34] text-white"
+                : "text-neutral-500 hover:text-[#252A34]"
+            }`}
+          >
+            {format ? format(option) : option}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default function TripWizardModal({
   isOpen,
@@ -241,83 +324,101 @@ export default function TripWizardModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-5 backdrop-blur-sm animate-in fade-in">
-      <div className="relative flex max-h-[92vh] w-full max-w-2xl flex-col rounded-3xl bg-[#f6f1e8] shadow-2xl overflow-hidden border border-[#0b2417]/15">
-        {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-[#0b2417]/10 bg-white px-6 py-4">
-          <div className="flex items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#123b26] text-[#c99a43]">
-              <Sparkles size={18} />
-            </span>
-            <div>
-              <h2 className="font-display text-lg sm:text-xl font-bold text-[#0b2417]">
-                Create Personalized Trip
-              </h2>
-              <div className="text-base text-[#718078]">
-                Step {step} of 3 · Custom algorithmic planning without AI
+    <div
+      className={`${roboto.className} fixed inset-0 z-50 flex items-end justify-center bg-[#252A34]/60 sm:items-center sm:p-5`}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="trip-wizard-title"
+        className="relative flex max-h-[94vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:max-h-[90vh] sm:rounded-2xl"
+      >
+        {/* Header */}
+        <div className="border-b border-neutral-400 bg-white px-5 pb-4 pt-5 sm:px-6">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#252A34] text-white">
+                <Sparkles size={18} aria-hidden="true" />
+              </span>
+              <div>
+                <h2
+                  id="trip-wizard-title"
+                  className="text-lg font-bold leading-tight text-[#252A34] sm:text-xl"
+                >
+                  Create personalized Trip
+                </h2>
+                <p className="mt-0.5 text-sm text-neutral-500">
+                  Step {step} of 3 · {STEP_TITLES[step - 1]}
+                </p>
               </div>
             </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="rounded-full p-2 text-neutral-500 transition hover:text-[#252A34] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#252A34]"
+            >
+              <X size={20} />
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-full p-2 text-[#718078] hover:bg-[#e9e0d0] hover:text-[#0b2417]"
-          >
-            <X size={20} />
-          </button>
+          <div className="mt-4 flex gap-1.5" aria-hidden="true">
+            {[1, 2, 3].map((s) => (
+              <span
+                key={s}
+                className={`h-1 flex-1 rounded-full transition-colors duration-300 ${
+                  s <= step ? "bg-[#252A34]" : "bg-neutral-400"
+                }`}
+              />
+            ))}
+          </div>
         </div>
 
-        {/* Modal Body with Step Views */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-5">
-          {/* STEP 1: BASICS & LOCATION */}
+        {/* Body */}
+        <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
+          {/* STEP 1 */}
           {step === 1 && (
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#0b2417]">
+                <label
+                  htmlFor="trip-title"
+                  className="block text-sm font-bold text-[#252A34]"
+                >
                   Trip Title
                 </label>
                 <input
+                  id="trip-title"
                   type="text"
                   placeholder="e.g. 4-Day Knuckles & Ella Waterfalls Explorer"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-[#0b2417]/20 bg-white p-3 text-sm text-[#0b2417] outline-none focus:border-[#123b26]"
+                  className="mt-1.5 h-12 w-full rounded-xl border border-neutral-200 bg-white px-4 font-[inherit] text-sm text-[#252A34] outline-none transition placeholder:text-neutral-400 hover:border-neutral-300 focus:border-[#252A34] focus:ring-2 focus:ring-[#252A34]/15"
                 />
               </div>
 
-              {/* Starting location component */}
-              <div className="rounded-2xl bg-white p-4 border border-[#0b2417]/10">
+              <div className="rounded-xl border border-neutral-200 bg-white p-4">
                 <LocationSelector
                   currentLocation={startLocation}
                   onLocationChange={setStartLocation}
                 />
               </div>
 
-              {/* Dates & Travelers */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="rounded-2xl bg-white p-3.5 border border-[#0b2417]/10">
-                  <label className="flex items-center gap-1.5 text-xs font-bold text-[#718078]">
-                    <Calendar size={14} className="text-[#c99a43]" />
-                    <span>Start Date</span>
-                  </label>
+                <Field icon={<Calendar size={14} />} label="Start date">
                   <input
                     type="date"
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
-                    className="mt-1.5 w-full text-xs sm:text-sm font-semibold text-[#0b2417] bg-transparent outline-none"
+                    className={controlClass}
                   />
-                </div>
+                </Field>
 
-                <div className="rounded-2xl bg-white p-3.5 border border-[#0b2417]/10">
-                  <label className="flex items-center gap-1.5 text-xs font-bold text-[#718078]">
-                    <Clock size={14} className="text-[#c99a43]" />
-                    <span>Duration</span>
-                  </label>
+                <Field icon={<Clock size={14} />} label="Duration" chevron>
                   <select
                     value={durationDays}
                     onChange={(e) => setDurationDays(Number(e.target.value))}
-                    className="mt-1.5 w-full text-xs sm:text-sm font-semibold text-[#0b2417] bg-transparent outline-none"
+                    className={`${controlClass} cursor-pointer appearance-none pr-6`}
                   >
                     {[1, 2, 3, 4, 5, 6, 7, 10, 14].map((d) => (
                       <option key={d} value={d}>
@@ -325,17 +426,13 @@ export default function TripWizardModal({
                       </option>
                     ))}
                   </select>
-                </div>
+                </Field>
 
-                <div className="rounded-2xl bg-white p-3.5 border border-[#0b2417]/10">
-                  <label className="flex items-center gap-1.5 text-xs font-bold text-[#718078]">
-                    <Users size={14} className="text-[#c99a43]" />
-                    <span>Travelers</span>
-                  </label>
+                <Field icon={<Users size={14} />} label="Travelers" chevron>
                   <select
                     value={travelerCount}
                     onChange={(e) => setTravelerCount(Number(e.target.value))}
-                    className="mt-1.5 w-full text-xs sm:text-sm font-semibold text-[#0b2417] bg-transparent outline-none"
+                    className={`${controlClass} cursor-pointer appearance-none pr-6`}
                   >
                     {[1, 2, 3, 4, 5, 6, 8, 10, 15].map((c) => (
                       <option key={c} value={c}>
@@ -343,57 +440,49 @@ export default function TripWizardModal({
                       </option>
                     ))}
                   </select>
-                </div>
+                </Field>
               </div>
 
-              {/* Budget & Transport */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="rounded-2xl bg-white p-3.5 border border-[#0b2417]/10">
-                  <label className="flex items-center gap-1.5 text-xs font-bold text-[#718078]">
-                    <Wallet size={14} className="text-[#c99a43]" />
-                    <span>Total Target Budget (LKR)</span>
-                  </label>
+                <Field
+                  icon={<Wallet size={14} />}
+                  label="Total budget (LKR)"
+                  hint={`About ${(totalBudget / travelerCount).toLocaleString()} LKR per traveler`}
+                >
                   <input
                     type="number"
                     step={5000}
                     value={totalBudget}
                     onChange={(e) => setTotalBudget(Number(e.target.value))}
-                    className="mt-1.5 w-full text-sm font-semibold text-[#0b2417] outline-none"
+                    className={controlClass}
                   />
-                  <div className="mt-1 text-[11px] text-[#718078]">
-                    ~{(totalBudget / travelerCount).toLocaleString()} LKR per traveler
-                  </div>
-                </div>
+                </Field>
 
-                <div className="rounded-2xl bg-white p-3.5 border border-[#0b2417]/10">
-                  <label className="flex items-center gap-1.5 text-xs font-bold text-[#718078]">
-                    <Car size={14} className="text-[#c99a43]" />
-                    <span>Transportation Mode</span>
-                  </label>
+                <Field icon={<Car size={14} />} label="Transportation" chevron>
                   <select
                     value={transportMode}
                     onChange={(e) => setTransportMode(e.target.value as TransportMode)}
-                    className="mt-1.5 w-full text-sm font-semibold text-[#0b2417] outline-none"
+                    className={`${controlClass} cursor-pointer appearance-none pr-6`}
                   >
                     <option value="driving">Private Car / Van / Tuk-tuk</option>
                     <option value="transit">Public Bus & Train</option>
                     <option value="cycling">Cycling Tour</option>
                     <option value="walking">Walking & Hiking Trails</option>
                   </select>
-                </div>
+                </Field>
               </div>
             </div>
           )}
 
-          {/* STEP 2: INTERESTS, DISTRICTS & STYLE */}
+          {/* STEP 2 */}
           {step === 2 && (
-            <div className="space-y-4">
+            <div className="space-y-6">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#0b2417]">
+                <h3 className="text-sm font-medium text-[#252A34]">
                   What are your main travel interests?
-                </label>
-                <p className="text-xs text-[#718078] mb-2.5">
-                  Our ranking algorithm will match destinations tag-by-tag.
+                </h3>
+                <p className="mb-3 mt-0.5 text-sm text-neutral-500">
+                  Destinations are matched to your interests tag by tag.
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {INTERESTS_LIST.map((interest) => {
@@ -403,13 +492,14 @@ export default function TripWizardModal({
                         key={interest}
                         type="button"
                         onClick={() => toggleInterest(interest)}
-                        className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                        aria-pressed={active}
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#252A34] ${
                           active
-                            ? "bg-[#123b26] text-[#f1cf88] shadow-sm"
-                            : "bg-white text-[#0b2417] border border-[#0b2417]/15 hover:border-[#123b26]"
+                            ? "border-[#252A34] bg-[#252A34] text-white"
+                            : "border-neutral-300 bg-white text-neutral-700 hover:border-[#252A34]"
                         }`}
                       >
-                        {active ? "✓ " : "+ "}
+                        {active ? <Check size={14} aria-hidden="true" /> : <Plus size={14} aria-hidden="true" />}
                         {interest}
                       </button>
                     );
@@ -418,13 +508,13 @@ export default function TripWizardModal({
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#0b2417]">
-                  Preferred Districts (Optional)
-                </label>
-                <p className="text-xs text-[#718078] mb-2.5">
-                  Focus destinations in specific regions of Sri Lanka.
+                <h3 className="text-sm font-medium text-[#252A34]">
+                  Preferred districts <span className="font-normal text-neutral-500">(optional)</span>
+                </h3>
+                <p className="mb-3 mt-0.5 text-sm text-neutral-500">
+                  Focus your stops on specific regions of Sri Lanka.
                 </p>
-                <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-1 bg-white rounded-xl border border-[#0b2417]/10">
+                <div className="flex max-h-40 flex-wrap gap-2 overflow-y-auto rounded-xl border border-neutral-200 bg-white p-3">
                   {DISTRICTS_LIST.map((dist) => {
                     const active = selectedDistricts.includes(dist);
                     return (
@@ -432,10 +522,11 @@ export default function TripWizardModal({
                         key={dist}
                         type="button"
                         onClick={() => toggleDistrict(dist)}
-                        className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                        aria-pressed={active}
+                        className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#252A34] ${
                           active
-                            ? "bg-[#c99a43] text-[#0b2417]"
-                            : "bg-[#f6f1e8] text-[#0b2417] hover:bg-[#e9e0d0]"
+                            ? "border-[#252A34] bg-[#252A34]/10 text-[#252A34]"
+                            : "border-neutral-300 bg-white text-neutral-700 hover:border-[#252A34]"
                         }`}
                       >
                         {dist}
@@ -445,143 +536,114 @@ export default function TripWizardModal({
                 </div>
               </div>
 
-              {/* Travel Pace & Accommodation Tier */}
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 pt-2">
-                <div className="rounded-2xl bg-white p-3.5 border border-[#0b2417]/10">
-                  <label className="text-xs font-bold uppercase tracking-wider text-[#718078]">
-                    Itinerary Pace
-                  </label>
-                  <div className="mt-2 flex gap-1.5">
-                    {(["relaxed", "moderate", "packed"] as const).map((p) => (
-                      <button
-                        key={p}
-                        type="button"
-                        onClick={() => setPace(p)}
-                        className={`flex-1 rounded-xl py-2 text-xs font-bold capitalize transition ${
-                          pace === p
-                            ? "bg-[#123b26] text-white"
-                            : "bg-[#f6f1e8] text-[#0b2417]"
-                        }`}
-                      >
-                        {p}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="rounded-2xl bg-white p-3.5 border border-[#0b2417]/10">
-                  <label className="text-xs font-bold uppercase tracking-wider text-[#718078]">
-                    Accommodation Tier
-                  </label>
-                  <div className="mt-2 flex gap-1.5">
-                    {(["budget", "mid_range", "luxury"] as const).map((t) => (
-                      <button
-                        key={t}
-                        type="button"
-                        onClick={() => setAccommodationTier(t)}
-                        className={`flex-1 rounded-xl py-2 text-xs font-bold capitalize transition ${
-                          accommodationTier === t
-                            ? "bg-[#123b26] text-white"
-                            : "bg-[#f6f1e8] text-[#0b2417]"
-                        }`}
-                      >
-                        {t.replace("_", " ")}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <SegmentedControl
+                  label="Itinerary pace"
+                  options={["relaxed", "moderate", "packed"] as const}
+                  value={pace}
+                  onChange={setPace}
+                />
+                <SegmentedControl
+                  label="Accommodation tier"
+                  options={["budget", "mid_range", "luxury"] as const}
+                  value={accommodationTier}
+                  onChange={setAccommodationTier}
+                  format={(t) => t.replace("_", " ")}
+                />
               </div>
             </div>
           )}
 
-          {/* STEP 3: ALGORITHMIC DESTINATION RECOMMENDATIONS */}
+          {/* STEP 3 */}
           {step === 3 && (
             <div className="space-y-3">
-              <div className="rounded-2xl bg-emerald-950 p-4 text-white">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="font-bold text-sm text-[#f1cf88]">
-                      Personalized Recommendations
-                    </h3>
-                    <p className="text-xs text-white/70">
-                      Ranked by distance from {startLocation.name} and interest match.
-                    </p>
-                  </div>
-                  <div className="rounded-full bg-[#c99a43] px-3 py-1 text-xs font-bold text-[#0b2417]">
-                    {selectedPlaceIds.length} stops chosen
-                  </div>
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-neutral-500 bg-white p-4">
+                <div>
+                  <h3 className="text-sm font-bold text-[#252A34]">
+                    Personalized recommendations
+                  </h3>
+                  <p className="mt-0.5 text-sm text-neutral-500">
+                    Ranked by distance from {startLocation.name} and interest match.
+                  </p>
                 </div>
+                <span className="shrink-0 rounded-full bg-[#252A34] px-3 py-1 text-xs font-bold text-white">
+                  {selectedPlaceIds.length} selected
+                </span>
               </div>
 
-              {/* Recommendations list */}
-              <div className="max-h-72 overflow-y-auto space-y-2 pr-1">
+              <ul className="max-h-[22rem] space-y-2 overflow-y-auto pr-1">
                 {recommendations.slice(0, 15).map((place) => {
                   const isSelected = selectedPlaceIds.includes(place.id);
 
                   return (
-                    <div
-                      key={place.id}
-                      onClick={() => togglePlaceSelection(place.id)}
-                      className={`flex cursor-pointer items-center justify-between rounded-xl border p-3 transition ${
-                        isSelected
-                          ? "border-[#123b26] bg-white shadow-sm"
-                          : "border-gray-200 bg-white/70 hover:bg-white"
-                      }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <div
-                          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border transition ${
-                            isSelected
-                              ? "border-[#123b26] bg-[#123b26] text-white"
-                              : "border-gray-300 bg-white"
+                    <li key={place.id}>
+                      <button
+                        type="button"
+                        onClick={() => togglePlaceSelection(place.id)}
+                        aria-pressed={isSelected}
+                        className={`flex w-full items-center justify-between gap-3 rounded-xl border bg-white p-3.5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#252A34] ${
+                          isSelected
+                            ? "border-[#252A34] ring-1 ring-[#252A34]"
+                            : "border-neutral-200 hover:border-neutral-300"
+                        }`}
+                      >
+                        <span className="flex min-w-0 items-center gap-3">
+                          <span
+                            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border transition ${
+                              isSelected
+                                ? "border-[#252A34] bg-[#252A34] text-white"
+                                : "border-neutral-300 bg-white"
+                            }`}
+                          >
+                            {isSelected && <Check size={14} aria-hidden="true" />}
+                          </span>
+
+                          <span className="min-w-0">
+                            <span className="flex flex-wrap items-center gap-2">
+                              <span className="text-sm font-bold text-[#252A34]">
+                                {place.name}
+                              </span>
+                              <span className="rounded-full border border-[#252A34]/25 px-2 py-0.5 text-xs font-medium text-[#252A34]">
+                                {place.match_score}% match
+                              </span>
+                            </span>
+
+                            <span className="mt-0.5 block text-sm text-neutral-500">
+                              {place.district} · {place.distance_km} km away
+                              {place.match_reasons && place.match_reasons.length > 0 && (
+                                <span className="hidden text-neutral-500 sm:inline">
+                                  {" "}· {place.match_reasons[0]}
+                                </span>
+                              )}
+                            </span>
+                          </span>
+                        </span>
+
+                        <span
+                          className={`shrink-0 text-sm font-medium ${
+                            isSelected ? "text-[#252A34]" : "text-neutral-500"
                           }`}
                         >
-                          {isSelected && <Check size={14} />}
-                        </div>
-
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <h4 className="font-bold text-sm text-[#0b2417]">
-                              {place.name}
-                            </h4>
-                            <span className="rounded-full bg-[#c99a43]/20 px-2 py-0.5 text-[10px] font-bold text-[#0b2417]">
-                              {place.match_score}% Match
-                            </span>
-                          </div>
-
-                          <div className="flex items-center gap-2 text-xs text-[#718078] mt-0.5">
-                            <span>{place.district}</span>
-                            <span>·</span>
-                            <span>{place.distance_km} km away</span>
-                            {place.match_reasons && place.match_reasons.length > 0 && (
-                              <span className="hidden sm:inline text-emerald-800">
-                                · {place.match_reasons[0]}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-
-                      <span className="text-xs font-semibold text-[#123b26]">
-                        {isSelected ? "Included" : "+ Add"}
-                      </span>
-                    </div>
+                          {isSelected ? "Included" : "Add"}
+                        </span>
+                      </button>
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
             </div>
           )}
         </div>
 
-        {/* Modal Footer Controls */}
-        <div className="flex items-center justify-between border-t border-[#0b2417]/10 bg-white px-6 py-4">
+        {/* Footer */}
+        <div className="flex items-center justify-between gap-3 border-t border-neutral-200 bg-white px-5 py-4 sm:px-6">
           {step > 1 ? (
             <button
               type="button"
               onClick={() => setStep((s) => (s === 3 ? 2 : 1))}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#0b2417]/20 px-4 py-2 text-xs font-bold text-[#0b2417] hover:bg-[#f6f1e8]"
+              className="inline-flex h-11 items-center gap-2 rounded-xl border border-neutral-300 px-4 text-sm font-medium text-[#252A34] transition hover:border-[#252A34] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#252A34]"
             >
-              <ArrowLeft size={14} /> Back
+              <ArrowLeft size={16} aria-hidden="true" /> Back
             </button>
           ) : (
             <div />
@@ -594,19 +656,19 @@ export default function TripWizardModal({
                 if (step === 1) setStep(2);
                 else if (step === 2) handleProceedToRecommendations();
               }}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#123b26] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#c99a43] hover:text-[#0b2417] transition shadow-md"
+              className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#252A34] px-5 text-sm font-bold text-white transition hover:bg-[#3a4150] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#252A34] focus-visible:ring-offset-2"
             >
-              <span>{step === 1 ? "Next: Choose Interests" : "Next: Match Places"}</span>
-              <ArrowRight size={14} />
+              <span>{step === 1 ? "Next: Interests" : "Next: Match places"}</span>
+              <ArrowRight size={16} aria-hidden="true" />
             </button>
           ) : (
             <button
               type="button"
               onClick={handleFinishCreateTrip}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#0b2417] px-6 py-2.5 text-xs font-bold text-[#f1cf88] hover:bg-[#c99a43] hover:text-[#0b2417] transition shadow-lg"
+              className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#252A34] px-5 text-sm font-bold text-white transition hover:bg-[#3a4150] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#252A34] focus-visible:ring-offset-2"
             >
-              <Sparkles size={15} />
-              <span>Generate My Trip Plan</span>
+              <Sparkles size={16} aria-hidden="true" />
+              <span>Generate my trip plan</span>
             </button>
           )}
         </div>

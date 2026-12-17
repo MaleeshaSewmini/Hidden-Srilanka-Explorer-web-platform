@@ -488,11 +488,11 @@ export default function ItineraryDayView({
                       onClick={() =>
                         setExpandedAlternativesForPlaceId(showAlternatives ? null : place.id)
                       }
-                      className="inline-flex items-center gap-1.5 text-sm font-bold text-[#a77a2f] hover:underline"
+                      className="inline-flex items-center gap-1.5 text-sm font-bold text-[black] hover:underline"
                     >
                       {showAlternatives
                         ? "Hide nearby alternatives"
-                        : "Suggest nearby alternatives (within 30 km)"}
+                        : "Suggest Nearby Alternatives (within 30 km)"}
                       {showAlternatives ? (
                         <ChevronUp className="w-4 h-4" />
                       ) : (

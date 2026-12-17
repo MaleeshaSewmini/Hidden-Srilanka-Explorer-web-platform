@@ -338,7 +338,7 @@ export default function TripMap({
                     <button
                       type="button"
                       onClick={() => onAddPlace(place)}
-                      className="mt-3 w-full bg-[#c99a43] hover:bg-[#b58735] text-[#0b2417] text-xs font-bold py-1.5 px-3 rounded-md transition-colors"
+                      className="mt-3 w-full bg-[#c99a43] hover:bg-[#b58735] text-[#0b2417] text-sm font-bold py-1.5 px-3 rounded-md transition-colors"
                     >
                       + Add to Trip
                     </button>

@@ -67,7 +67,7 @@ const SECONDARY_TEXT_CSS = String.raw`
 const TripMap = dynamic(() => import("@/components/trips/trip-map"), {
   ssr: false,
   loading: () => (
-    <div className="flex items-center justify-center h-full bg-[#f6f1e8] rounded-xl border border-[#c99a43]/20">
+    <div className="flex items-center justify-center h-full bg-[white] rounded-xl border border-[#c99a43]/20">
       <div className="text-center space-y-2">
         <div className="animate-spin w-8 h-8 border-2 border-[#123b26] border-t-transparent rounded-full mx-auto" />
         <p className="text-sm text-[#123b26]/60">Loading interactive map…</p>
