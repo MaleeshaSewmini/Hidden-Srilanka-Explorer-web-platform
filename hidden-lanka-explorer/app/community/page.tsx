@@ -169,7 +169,7 @@ const STYLES = `
   transition:transform 1.1s cubic-bezier(.16,1,.3,1), opacity .5s ease-out; transition-delay:calc(var(--i) * 120ms); }
 .cm-in .cm-line{ opacity:1; transform:none; }
 .cm-h1{ margin:0; max-width:34rem; font-size:clamp(2rem,4.6vw,3.1rem); font-weight:500; line-height:1.12; letter-spacing:-.015em; }
-.cm-lead{ margin:16px 0 0; max-width:30rem; font-size:19px; line-height:1.65; color:rgba(255,255,255,.8); }
+.cm-lead{ margin:16px 0 0; max-width:30rem; font-size:20px; line-height:1.65; color:rgba(255,255,255,.8); }
 .cm-cta{ display:flex; flex-wrap:wrap; align-items:center; gap:12px 24px; margin-top:24px; }
 .cm-chip-loc{ position:absolute; right:0; bottom:-30px; display:inline-flex; align-items:center; gap:7px; padding:8px 14px; border-radius:8px; font-size:16px; font-weight:400; color:black; background:rgba(30, 31, 30, 0.88); }
 .cm-herowrap{ position:relative; }
@@ -1477,8 +1477,8 @@ export default function CommunityPage() {
           <div className="cm-herowrap">
            
             <h1 className="cm-h1">
-              <Line i={0}>Real places. Real stories.</Line>
-              <Line i={1}>Your kind of explorers.</Line>
+              <Line i={0}>Real Places. Real Stories.</Line>
+              <Line i={1}>Your kind of Explorers.</Line>
             </h1>
 
             <p className="cm-lead cm-fade" style={{ ["--d" as string]: 0 }}>
@@ -1573,7 +1573,7 @@ export default function CommunityPage() {
                 onClick={() => setSelectedPlaceFilter("all")}
                 className="cm-chip"
               >
-                All places<small>{places.length}</small>
+                All Places<small>{places.length}</small>
               </button>
               {chipPlaces.map((place) => (
                 <button
@@ -1592,7 +1592,7 @@ export default function CommunityPage() {
               )}
             </div>
             <Link href="/places" className="cm-link" style={{ whiteSpace: "nowrap" }}>
-              View all places
+              View All Places
             </Link>
             <div className="cm-arrows">
               <button type="button" className="cm-arrow" onClick={() => scrollChips(-1)} aria-label="Scroll places left">
@@ -1646,7 +1646,7 @@ export default function CommunityPage() {
               </div>
 
               <div className="cm-card cm-stat">
-                <h3>Small island. Big discoveries.</h3>
+                <h3>Small island. Big Discoveries.</h3>
                 {loadingData ? (
                   <p className="cm-meta" style={{ margin: "10px 0 0" }}>Loading community data...</p>
                 ) : (
@@ -1654,11 +1654,11 @@ export default function CommunityPage() {
                     <div><dt>Places</dt><dd>{places.length}</dd></div>
                     <div><dt>Districts</dt><dd>{availableDistricts.length}</dd></div>
                     <div><dt>Reviews</dt><dd>{reviews.length}</dd></div>
-                    <div><dt>Active explorers</dt><dd>{profileCount}</dd></div>
+                    <div><dt>Active Explorers</dt><dd>{profileCount}</dd></div>
                   </dl>
                 )}
                 <button type="button" onClick={() => openModal("review")} className="cm-link">
-                  Be part of the beginning <ArrowRight size={12} aria-hidden />
+                  Be part of the Beginning <ArrowRight size={12} aria-hidden />
                 </button>
               </div>
             </aside>
@@ -2271,9 +2271,9 @@ export default function CommunityPage() {
               <div className="cm-card cm-rc cm-green">
                 <h4>Keep the hidden, beautiful.</h4>
                 <ul>
-                  <li><Check size={14} aria-hidden /> Leave no footprints</li>
-                  <li><Check size={14} aria-hidden /> Respect local communities</li>
-                  <li><Check size={14} aria-hidden /> Share thoughtfully, not precisely</li>
+                  <li><Check size={14} aria-hidden /> Leave no Footprints</li>
+                  <li><Check size={14} aria-hidden /> Respect Local Communities</li>
+                  <li><Check size={14} aria-hidden /> Share thoughtfully, not Precisely</li>
                 </ul>
                 <button type="button" onClick={() => goTab("ethics")} className="cm-link">
                   Our traveler’s code <ArrowRight size={12} aria-hidden />

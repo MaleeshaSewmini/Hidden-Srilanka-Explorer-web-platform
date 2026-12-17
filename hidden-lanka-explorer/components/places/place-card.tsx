@@ -154,7 +154,7 @@ export default function PlaceCard({ place }: PlaceCardProps) {
         </div>
 
         {/* Body */}
-        <div className="flex flex-1 flex-col p-4 sm:p-5">
+        <div className="flex flex-1 flex-col p-3 sm:p-4">
           <p className="flex items-center gap-1.5 text-base text-black">
             <MapPin size={16} className="shrink-0 text-green-700" />
             <span className="line-clamp-1">{locationText}</span>
@@ -178,7 +178,7 @@ export default function PlaceCard({ place }: PlaceCardProps) {
 
           <dl className="mt-4 grid grid-cols-2 gap-4 border-t border-neutral-200 pt-4 text-base text-black">
             <div>
-              <dt className="text-sm text-neutral-700">Difficulty</dt>
+              <dt className="text-base text-neutral-700">Difficulty</dt>
               <dd className="font-semibold">{difficultyText}</dd>
             </div>
             <div>
@@ -192,14 +192,14 @@ export default function PlaceCard({ place }: PlaceCardProps) {
             <button
               type="button"
               onClick={() => setShowModal(true)}
-              className="flex min-h-11 w-full items-center justify-center rounded-lg bg-green-900 px-4 text-base font-semibold text-white hover:bg-green-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-green-800/50"
+              className="flex min-h-11 w-full items-center justify-center rounded-lg bg-green-900 px-6 text-base font-semibold text-white hover:bg-green-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-green-800/50"
             >
-              View details
+              View Details
             </button>
 
             <div className="mt-3 flex items-center justify-between text-base text-black">
               <span>
-                {reviews} review{reviews === 1 ? "" : "s"}
+                {reviews} Review{reviews === 1 ? "" : "s"}
               </span>
 
               <div className="flex items-center gap-1">
@@ -224,14 +224,15 @@ export default function PlaceCard({ place }: PlaceCardProps) {
                   aria-label={inTrip ? "Remove from trip" : "Add to trip"}
                   aria-pressed={inTrip}
                   onClick={toggleTrip}
-                  className={`flex h-11 w-11 items-center justify-center rounded-lg focus:outline-none focus-visible:ring-4 focus-visible:ring-green-700/50 ${
+                  className={`flex h-9 w-9 items-center justify-center rounded-lg focus:outline-none focus-visible:ring-4 focus-visible:ring-green-700/50 ${
                     inTrip
                       ? "bg-green-800 text-white hover:bg-green-900"
                       : "text-black hover:bg-neutral-100"
                   }`}
                 >
-                  {inTrip ? <Check size={20} /> : <Plus size={20} />}
+                  {inTrip ? <Check size={16} /> : <Plus size={16} />}
                 </button>
+
               </div>
             </div>
 

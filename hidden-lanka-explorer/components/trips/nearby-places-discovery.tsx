@@ -318,7 +318,7 @@ function DiscoveryMap({
       const active = id === highlightedId;
       item.line.setStyle(
         active
-          ? { color: "#a77a2f", weight: 4, opacity: 1, dashArray: "" }
+          ? { color: "#797774", weight: 4, opacity: 1, dashArray: "" }
           : {
               color: item.inTrip ? "#a77a2f" : "#9aa1ab",
               weight: item.inTrip ? 2.5 : 1.5,
@@ -577,7 +577,7 @@ export default function NearbyPlacesDiscovery({
       <div className={`${CARD} p-6 space-y-6`}>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h3 className="text-lg font-bold text-[#16181d]">Distances from your location</h3>
+            <h3 className="text-lg font-bold text-[#16181d]">Distances from your Location</h3>
             <p className="text-sm text-[#5b616b] mt-1">
               Measuring from{" "}
               <span className="font-bold text-[#16181d]">{startLocation.name}</span>
@@ -806,7 +806,7 @@ export default function NearbyPlacesDiscovery({
                       </>
                     ) : (
                       <p className="text-sm text-[#5b616b]">
-                        Distance unavailable — no map location
+                        Distance unavailable - no map location
                       </p>
                     )}
                   </div>

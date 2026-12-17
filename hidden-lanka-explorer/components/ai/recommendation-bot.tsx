@@ -218,7 +218,7 @@ function PlaceCard({
         <div className="flex items-center gap-2 pt-1">
           <Link
             href={`/places/${encodeURIComponent(place.slug)}`}
-            className="inline-flex flex-1 items-center justify-center gap-1 rounded-full border border-zinc-200 px-3 py-2 text-[13px] font-medium text-zinc-800 transition hover:bg-zinc-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600"
+            className="inline-flex flex-1 items-center justify-center gap-1 rounded-full border border-zinc-200 px-3 py-2 text-[15px] font-medium text-zinc-800 transition hover:bg-zinc-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600"
           >
             View place
             <ArrowUpRight size={14} aria-hidden />
@@ -598,7 +598,7 @@ export default function RecommendationBot() {
                 <ArrowUp size={18} strokeWidth={2.5} />
               </button>
             </div>
-            <p className="mt-2 text-center text-[11px] text-zinc-400">
+            <p className="mt-2 text-center text-[15px] text-zinc-800">
               AI can make mistakes. Check details before you travel.
             </p>
           </form>
