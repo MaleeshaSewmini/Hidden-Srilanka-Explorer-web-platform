@@ -130,7 +130,7 @@ export default function TripPrintView({ trip }: TripPrintViewProps) {
 
       {/* Footer */}
       <div className="mt-8 text-center text-[10px] text-gray-500 border-t pt-4">
-        Planned on Hidden Sri Lanka Explorer · Explore thoughtfully, leave no trace.
+        Planned on CeylonTrail · Explore Thoughtfully, Leave No Trace.
       </div>
     </div>
   );
