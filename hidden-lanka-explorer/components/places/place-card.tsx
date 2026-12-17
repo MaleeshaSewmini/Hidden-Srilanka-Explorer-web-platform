@@ -26,9 +26,10 @@ export type PlaceCardProps = {
     likes?: number | null;
     distance?: string | null;
   };
+  compact?: boolean;
 };
 
-export default function PlaceCard({ place }: PlaceCardProps) {
+export default function PlaceCard({ place, compact = false }: PlaceCardProps) {
   const {
     placeIds,
     addPlace,
@@ -120,9 +121,17 @@ export default function PlaceCard({ place }: PlaceCardProps) {
 
   return (
     <>
-      <article className="flex h-full flex-col overflow-hidden rounded-xl border border-neutral-300 bg-white shadow-sm">
+      <article
+        className={`flex flex-col overflow-hidden rounded-xl border border-neutral-300 bg-white shadow-sm ${
+          compact ? "h-[420px]" : "h-full"
+        }`}
+      >
         {/* Image or simple placeholder */}
-        <div className="relative aspect-[4/3] w-full bg-green-100">
+        <div
+          className={`relative w-full shrink-0 bg-green-100 ${
+            compact ? "h-[150px]" : "aspect-[4/3]"
+          }`}
+        >
           {hasImage ? (
             <Image
               src={rawImage!}
@@ -154,13 +163,19 @@ export default function PlaceCard({ place }: PlaceCardProps) {
         </div>
 
         {/* Body */}
-        <div className="flex flex-1 flex-col p-3 sm:p-4">
+        <div
+          className={`flex flex-1 flex-col ${compact ? "p-3" : "p-3 sm:p-4"}`}
+        >
           <p className="flex items-center gap-1.5 text-base text-black">
             <MapPin size={16} className="shrink-0 text-green-700" />
             <span className="line-clamp-1">{locationText}</span>
           </p>
 
-          <h3 className="mt-2 text-2xl font-bold leading-tight text-black">
+          <h3
+            className={`mt-2 font-bold leading-tight text-black ${
+              compact ? "text-xl" : "text-2xl"
+            }`}
+          >
             <button
               type="button"
               onClick={() => setShowModal(true)}
@@ -170,13 +185,23 @@ export default function PlaceCard({ place }: PlaceCardProps) {
             </button>
           </h3>
 
-          <p className="mt-2 line-clamp-2 text-base leading-6 text-black">
+          <p
+            className={`mt-2 text-base leading-6 text-black ${
+              compact ? "line-clamp-1" : "line-clamp-2"
+            }`}
+          >
             {place.short_description ||
               place.description ||
               "A quiet, lesser-known place worth exploring."}
           </p>
 
-          <dl className="mt-4 grid grid-cols-2 gap-4 border-t border-neutral-200 pt-4 text-base text-black">
+          <dl
+            className={`grid grid-cols-2 border-t border-neutral-200 text-base text-black ${
+              compact
+                ? "mt-2 gap-3 pt-2"
+                : "mt-4 gap-4 pt-4"
+            }`}
+          >
             <div>
               <dt className="text-base text-neutral-700">Difficulty</dt>
               <dd className="font-semibold">{difficultyText}</dd>
@@ -188,7 +213,7 @@ export default function PlaceCard({ place }: PlaceCardProps) {
           </dl>
 
           {/* Actions */}
-          <div className="mt-auto pt-5">
+          <div className={compact ? "mt-auto pt-3" : "mt-auto pt-5"}>
             <button
               type="button"
               onClick={() => setShowModal(true)}

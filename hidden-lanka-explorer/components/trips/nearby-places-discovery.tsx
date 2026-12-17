@@ -600,7 +600,7 @@ export default function NearbyPlacesDiscovery({
                 aria-pressed={pickMode}
                 className={`inline-flex items-center justify-center gap-2 font-bold px-5 py-3 rounded-lg text-sm transition-colors border ${
                   pickMode
-                    ? "bg-[#a77a2f] border-[#a77a2f] text-white"
+                    ? "bg-[#FFFFFF] border-[#a77a2f] text-white"
                     : "bg-white border-[#d3d7dd] hover:border-[#16181d] text-[#16181d]"
                 }`}
               >
@@ -634,7 +634,7 @@ export default function NearbyPlacesDiscovery({
                 aria-pressed={selectedRadius === opt.value}
                 className={`rounded-full px-4 py-2 text-sm font-bold border transition-colors ${
                   selectedRadius === opt.value
-                    ? "bg-[#a77a2f] border-[#a77a2f] text-white"
+                    ? "bg-[#FFFFFF] border-[#a77a2f] text-white"
                     : "bg-white border-[#d3d7dd] text-[#16181d] hover:border-[#16181d]"
                 }`}
               >
@@ -730,7 +730,7 @@ export default function NearbyPlacesDiscovery({
             <span className="w-3 h-3 rounded-full bg-[#16181d]" /> Place
           </span>
           <span className="inline-flex items-center gap-2">
-            <span className="w-3 h-3 rounded-full bg-[#a77a2f]" /> In your trip
+            <span className="w-3 h-3 rounded-full bg-[#FFFFFF]" /> In your trip
           </span>
           <span>
             Lines show straight-line distance. Drive times are estimates.
@@ -788,16 +788,16 @@ export default function NearbyPlacesDiscovery({
                 }`}
               >
                 {/* Your website's own place card */}
-                <PlaceCard place={toCardPlace(place)} />
+                <PlaceCard place={toCardPlace(place)} compact />
 
                 {/* Distance and trip action */}
-                <div className={`${CARD} mt-3 p-4 flex items-center justify-between gap-4`}>
+                <div className={`${CARD} mt-3 p-2 flex items-center justify-between gap-4`}>
                   <div className="min-w-0">
                     {place.distance_km != null &&
                     place.estimated_drive_minutes != null ? (
                       <>
-                        <p className="text-base font-bold text-[#16181d]">
-                          {formatDistance(place.distance_km)} away
+                        <p className="text-sm font-bold text-[#16181d]">
+                          {formatDistance(place.distance_km)} Away
                         </p>
                         <p className="text-sm text-[#5b616b] flex items-center gap-1.5 mt-0.5">
                           <Clock className="w-4 h-4 text-[#a77a2f]" />
@@ -825,7 +825,7 @@ export default function NearbyPlacesDiscovery({
                     <button
                       type="button"
                       onClick={() => onAddPlace(place)}
-                      className="inline-flex items-center gap-2 shrink-0 bg-[#a77a2f] hover:bg-[#8f6824] text-white font-bold px-4 py-2.5 rounded-lg text-sm transition-colors"
+                      className="inline-flex items-center gap-2 shrink-0 bg-[#252A34] hover:bg-[#252A34] text-white font-bold px-4 py-2.5 rounded-lg text-sm transition-colors"
                     >
                       <Plus className="w-5 h-5" />
                       Add to trip
