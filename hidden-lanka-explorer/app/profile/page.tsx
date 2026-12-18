@@ -778,7 +778,7 @@ export default function ProfilePage() {
           <div className="mb-7 flex flex-wrap items-end justify-between gap-3">
             <div>
               <h2 className="font-Arial text-3xl font-medium">Saved trip destinations</h2>
-              <p className="mt-1 text-[15px] text-[#5b685f]">
+              <p className="mt-1 text-[18px] text-[black]">
                 Places you saved to your itinerary while browsing Explore.
               </p>
             </div>

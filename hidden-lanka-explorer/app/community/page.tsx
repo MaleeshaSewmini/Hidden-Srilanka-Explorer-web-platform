@@ -1573,7 +1573,7 @@ export default function CommunityPage() {
                 onClick={() => setSelectedPlaceFilter("all")}
                 className="cm-chip"
               >
-                All Places<small>{places.length}</small>
+                All Places   {places.length}
               </button>
               {chipPlaces.map((place) => (
                 <button
