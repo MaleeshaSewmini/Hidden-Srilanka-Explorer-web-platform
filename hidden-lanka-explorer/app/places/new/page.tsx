@@ -761,7 +761,7 @@ export default function AddPlacePage() {
         <div className="relative mx-auto max-w-6xl px-4 pb-8 pt-4 sm:px-6 sm:pb-10 sm:pt-6">
           <Link
             href="/places"
-            className="inline-flex items-center gap-1.5 rounded-lg text-base font-medium text-slate-500 transition hover:text-indigo-600 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-100"
+            className="inline-flex items-center gap-1.5 rounded-lg text-base font-medium text-slate-900 transition hover:text-indigo-600 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-100"
           >
             <span aria-hidden>←</span> Back to places
           </Link>
@@ -1308,7 +1308,7 @@ export default function AddPlacePage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-200 disabled:cursor-not-allowed disabled:opacity-60"
+                 className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#252A34] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1B1F27] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-gray-300 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {submitting ? (
                     <>
@@ -1316,7 +1316,7 @@ export default function AddPlacePage() {
                       Submitting...
                     </>
                   ) : (
-                    "Submit place"
+                    "Submit  Place"
                   )}
                 </button>
               </div>
