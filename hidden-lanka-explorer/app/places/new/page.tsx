@@ -78,14 +78,14 @@ const TRANSPORT_OPTIONS = [
 ];
 
 const NAV_ITEMS = [
-  { id: "basics", label: "Basic information" },
+  { id: "basics", label: "Basic Information" },
   { id: "location", label: "Location" },
-  { id: "visit", label: "Visit details" },
-  { id: "travel", label: "Getting there" },
+  { id: "visit", label: "Visit Details" },
+  { id: "travel", label: "Getting There" },
   { id: "activities", label: "Activities" },
   { id: "safety", label: "Safety" },
   { id: "photo", label: "Photo" },
-  { id: "tips", label: "Local tips" },
+  { id: "tips", label: "Local Tips" },
 ];
 
 type Category = {
@@ -771,7 +771,7 @@ export default function AddPlacePage() {
           </h1>
 
           <p className="mt-2 max-w-xl text-base text-slate-800">
-            Share a beautiful, interesting, or lesser-known place in Sri Lanka
+            Share a Beautiful, interesting, or lesser-known place in Sri Lanka
             with other explorers.
           </p>
         </div>
@@ -788,7 +788,7 @@ export default function AddPlacePage() {
               <li key={item.id}>
                 <a
                   href={`#${item.id}`}
-                  className="block rounded-xl px-3 py-2 text-sm font-medium text-slate-500 transition hover:bg-white hover:text-indigo-600 hover:shadow-sm focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-100"
+                  className="block rounded-xl px-3 py-2 text-base font-medium text-slate-800 transition hover:bg-white hover:text-indigo-600 hover:shadow-sm focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-100"
                 >
                   {item.label}
                 </a>
@@ -819,7 +819,7 @@ export default function AddPlacePage() {
               role="alert"
               aria-live="assertive"
             >
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-rose-600 text-xs font-bold text-white">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-rose-600 text-sm font-bold text-white">
                 !
               </span>
               <div>{errorMessage}</div>
@@ -832,7 +832,7 @@ export default function AddPlacePage() {
               id="basics"
               icon="📍"
               tint="bg-indigo-50"
-              title="Basic information"
+              title="Basic Information"
               subtitle="Tell us about the place you want to share."
             >
               <div className="grid gap-5 sm:grid-cols-2">
@@ -888,7 +888,7 @@ export default function AddPlacePage() {
                   </select>
                 </Field>
 
-                <Field htmlFor="nearestTown" label="Nearest town">
+                <Field htmlFor="nearestTown" label="Nearest Town">
                   <input
                     id="nearestTown"
                     type="text"
@@ -912,7 +912,7 @@ export default function AddPlacePage() {
 
                 <Field
                   htmlFor="shortDescription"
-                  label="Short description"
+                  label="Short Description"
                   full
                   hint={`${shortDescription.length}/180`}
                 >
@@ -1021,7 +1021,7 @@ export default function AddPlacePage() {
                   </select>
                 </Field>
 
-                <Field htmlFor="bestSeason" label="Best season">
+                <Field htmlFor="bestSeason" label="Best Season">
                   <input
                     id="bestSeason"
                     value={bestSeason}
@@ -1031,7 +1031,7 @@ export default function AddPlacePage() {
                   />
                 </Field>
 
-                <Field htmlFor="bestTime" label="Best time">
+                <Field htmlFor="bestTime" label="Best Time">
                   <input
                     id="bestTime"
                     value={bestTime}
@@ -1041,7 +1041,7 @@ export default function AddPlacePage() {
                   />
                 </Field>
 
-                <Field htmlFor="visitDuration" label="Visit duration">
+                <Field htmlFor="visitDuration" label="Visit Duration">
                   <input
                     id="visitDuration"
                     value={visitDuration}
@@ -1051,7 +1051,7 @@ export default function AddPlacePage() {
                   />
                 </Field>
 
-                <Field htmlFor="entranceFee" label="Entrance fee">
+                <Field htmlFor="entranceFee" label="Entrance Fee">
                   <input
                     id="entranceFee"
                     value={entranceFee}
@@ -1061,7 +1061,7 @@ export default function AddPlacePage() {
                   />
                 </Field>
 
-                <Field htmlFor="openingHours" label="Opening hours">
+                <Field htmlFor="openingHours" label="Opening Hours">
                   <input
                     id="openingHours"
                     value={openingHours}
@@ -1115,7 +1115,7 @@ export default function AddPlacePage() {
                     onChange={(e) => setTransport(e.target.value)}
                     className={inputClass}
                   >
-                    <option value="">Select transport</option>
+                    <option value="">Select Transport</option>
 
                     {TRANSPORT_OPTIONS.map((item) => (
                       <option key={item} value={item}>
