@@ -67,13 +67,13 @@ import {
 
 const CARD = "bg-white rounded-xl border border-[#e3e6ea]";
 const BTN_PRIMARY =
-  "inline-flex items-center justify-center gap-2 bg-[#a77a2f] hover:bg-[#8f6824] text-white font-bold px-5 py-3 rounded-lg text-sm transition-colors";
+  "inline-flex items-center justify-center gap-2 bg-[#252A34] hover:bg-[#8f6824] text-white font-bold px-5 py-3 rounded-lg text-sm transition-colors";
 const BTN_SECONDARY =
   "inline-flex items-center justify-center gap-2 bg-white border border-[#d3d7dd] hover:border-[#16181d] text-[#16181d] font-bold px-5 py-3 rounded-lg text-sm transition-colors";
 const ICON_BTN =
   "p-2.5 text-[#5b616b] hover:text-[#16181d] hover:bg-[#f1f2f4] rounded-lg transition-colors";
 const SPINNER =
-  "animate-spin w-8 h-8 border-2 border-[#a77a2f] border-t-transparent rounded-full";
+  "animate-spin w-8 h-8 border-2 border-[] border-t-transparent rounded-full";
 
 /*
   Scoped CSS:
@@ -96,7 +96,7 @@ const GLOBAL_CSS = String.raw`
 .tp-root .text-3xl  { font-size: 34px; line-height: 42px; }
 
 .tp-root .bg-\[\#123b26\]            { background-color: #ecf3ef; }
-.tp-root .bg-\[\#0b2417\]            { background-color: #8f6824; }
+.tp-root .bg-\[\#0b2417\]            { background-color: #2b2a29; }
 .tp-root .hover\:bg-\[\#0b2417\]:hover { background-color: #8f6824; }
 .tp-root .text-\[\#123b26\]          { color: #16181d; }
 .tp-root .text-\[\#123b26\]\/50,
@@ -169,7 +169,7 @@ const NAV_GROUPS: { label: string; items: { id: DashboardTab; label: string; ico
     ],
   },
   {
-    label: "Stay informed",
+    label: "Stay Informed",
     items: [{ id: "notifications", label: "Reminders", icon: <Bell className="w-5 h-5" /> }],
   },
 ];
@@ -942,11 +942,11 @@ export default function TripPlannerView() {
 
   const pageMeta: Record<DashboardTab, { title: string; text: string }> = {
     trips: {
-      title: "My trips",
+      title: "My Trips",
       text: "All your trips in one place. Open a trip to plan its days.",
     },
     discover: {
-      title: "Discover places",
+      title: "Discover Places",
       text: "Find places near your starting point and add them to your trip.",
     },
     itinerary: {
@@ -960,7 +960,7 @@ export default function TripPlannerView() {
       text: "Track your expenses against your total budget.",
     },
     map: {
-      title: "Route map",
+      title: "Route Map",
       text: "See the road route between your stops.",
     },
     notifications: {
@@ -989,7 +989,7 @@ export default function TripPlannerView() {
   const renderStartLocationCard = (showMap: boolean) => (
     <div className={`${CARD} p-6`}>
       <SectionTitle icon={<Navigation className="w-5 h-5" />}>
-        Your starting location
+        Your Starting Location
       </SectionTitle>
       <LocationSelector
         currentLocation={startLocation}
@@ -1335,7 +1335,7 @@ export default function TripPlannerView() {
                       onClick={() => setShowWizard(true)}
                       className="underline font-bold"
                     >
-                      Create a trip
+                      Create a Trip
                     </button>
                   </span>
                 </div>
@@ -1374,7 +1374,7 @@ export default function TripPlannerView() {
                   </button>
                   <button onClick={() => setShowWizard(true)} className={BTN_PRIMARY}>
                     <Plus className="w-5 h-5" />
-                    New trip
+                    New Trip
                   </button>
                 </EmptyState>
               ) : (
