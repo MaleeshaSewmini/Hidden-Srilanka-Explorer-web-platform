@@ -75,12 +75,12 @@ const STYLES = `
 .ce-line{ display:block; opacity:0; transform:translateX(min(90vw,900px));
   transition:transform 1.2s cubic-bezier(.16,1,.3,1), opacity .6s ease-out; transition-delay:calc(var(--i) * 140ms); }
 .ce-in .ce-line{ opacity:1; transform:translateX(0); }
-.ce-eyebrow{ font-size:18px; font-weight:700; color:var(--gold); }
+.ce-eyebrow{ font-size:20px; font-weight:700; color:var(#252A34); }
 .ce-title{ margin:12px 0 0; font-weight:700; font-size:clamp(2.2rem,5.6vw,3.9rem); line-height:1.06; letter-spacing:-.035em; }
 .ce-bar{ display:block; width:64px; height:4px; margin-top:22px; background:var(--gold); border-radius:4px;
   transform:scaleX(0); transform-origin:left; transition:transform .8s var(--ease) 1s; }
 .ce-in .ce-bar{ transform:scaleX(1); }
-.ce-desc{ margin:22px 0 0; font-size:clamp(16px,2vw,18px); line-height:1.65; color:var(black); }
+.ce-desc{ margin:22px 0 0; font-size:clamp(17px,2vw,18px); line-height:1.65; color:var(black); }
 
 .ce-top{ display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:24px; }
 .ce-nav{ display:flex; gap:10px; }
@@ -289,7 +289,7 @@ export default function CategoryExplorer() {
         <div className="ce-top">
           <div className="ce-head">
             <Line i={0} className="ce-eyebrow">
-              Explore by experience
+              Explore by Experience
             </Line>
 
             <h2 className="ce-title">

@@ -819,7 +819,7 @@ export default function AddPlacePage() {
               role="alert"
               aria-live="assertive"
             >
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-rose-600 text-sm font-bold text-white">
+              <span className="flex h-2 w-6 shrink-0 items-center justify-center rounded-full bg-rose-600 text-base font-bold text-white">
                 !
               </span>
               <div>{errorMessage}</div>

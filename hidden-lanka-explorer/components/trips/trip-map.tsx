@@ -238,7 +238,7 @@ export default function TripMap({
         >
           <Popup>
             <div className="p-1">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#c99a43]">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[black]">
                 Starting Point
               </span>
               <h4 className="font-semibold text-[#0b2417]">

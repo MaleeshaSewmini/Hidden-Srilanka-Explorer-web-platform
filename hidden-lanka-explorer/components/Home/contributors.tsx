@@ -50,7 +50,7 @@ margin-left: auto;
 .ct-line{ display:block; opacity:0; transform:translateX(calc(var(--dir) * min(90vw,900px)));
   transition:transform 1.2s cubic-bezier(.16,1,.3,1), opacity .6s ease-out; transition-delay:calc(var(--i) * 140ms); }
 .ct-in .ct-line{ opacity:1; transform:none; }
-.ct-eyebrow{ font-size:15px; font-weight:700; color:var(--gold); }
+.ct-eyebrow{ font-size:20px; font-weight:700; color:var(#252A34); }
 .ct-title{ margin:12px 0 0; font-weight:700; font-size:clamp(2.4rem,6vw,4.25rem); line-height:1.04; letter-spacing:-.035em; }
 .ct-bar{ display:block; width:64px; height:4px; margin-top:22px; background:var(--gold); border-radius:4px;
   transform:scaleX(0); transform-origin:left; transition:transform .8s var(--ease) 1s; }
@@ -370,7 +370,7 @@ export default function Contributors() {
         <div className="ct-top">
           <div className="ct-head">
             <Line i={0} className="ct-eyebrow">
-              People behind the map
+              People behind the Map
             </Line>
 
             <h2 className="ct-title">
