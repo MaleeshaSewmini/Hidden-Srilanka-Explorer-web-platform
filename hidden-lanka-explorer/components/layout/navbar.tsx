@@ -62,8 +62,8 @@ export default function Navbar() {
             </span>
           </Link>
 
-          <nav className="hidden items-center gap-7 lg:flex">
-            <Link href="/places" className="text-base hover:text-[black]">
+          <nav className="hidden items-center gap-7 lg:flex ">
+            <Link href="/places" className=" font-roboto text-base font-medium hover:text-black">
               Explore
             </Link>
 

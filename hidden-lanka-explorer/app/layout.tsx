@@ -22,7 +22,7 @@ const outfit = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Hidden Lanka Explorer",
+  title: "CeylonTrail",
   description:
     "Discover Sri Lanka's untold places, hidden beaches, waterfalls, temples, villages and wild landscapes.",
 };

@@ -80,7 +80,7 @@ const STYLES = `
 .sg-line{ display:block; opacity:0; transform:translateX(-64px);
   transition:transform .9s var(--ease), opacity .9s var(--ease); transition-delay:calc(var(--i) * 130ms); }
 .sg-in .sg-line{ opacity:1; transform:none; }
-.sg-eyebrow{ font-size:20px; font-weight:700; color:var(--gold); }
+.sg-eyebrow{ font-size:20px; font-weight:700; color:var(#252A34); }
 .sg-title{ margin:12px 0 0; font-weight:700; font-size:clamp(2.4rem,6vw,4.25rem); line-height:1.04; letter-spacing:-.035em; }
 .sg-bar{ display:block; width:64px; height:4px; margin-top:22px; background:var(--gold); border-radius:4px;
   transform:scaleX(0); transform-origin:left; transition:transform .8s var(--ease) 1s; }
@@ -255,7 +255,7 @@ export default function SeasonalGuide() {
         <div className="sg-top">
           <div className="sg-head">
             <Line i={0} className="sg-eyebrow">
-              Plan around the island
+              Plan around the Island
             </Line>
 
             <h2 className="sg-title">

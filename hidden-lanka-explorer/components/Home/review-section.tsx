@@ -63,7 +63,7 @@ const STYLES = `
 .rv-line{ display:block; opacity:0; transform:translateX(calc(-1 * min(90vw,900px)));
   transition:transform 1.2s cubic-bezier(.16,1,.3,1), opacity .6s ease-out; transition-delay:calc(var(--i) * 140ms); }
 .rv-in .rv-line{ opacity:1; transform:none; }
-.rv-eyebrow{ font-size:18px; font-weight:700; color:var(--gold); }
+.rv-eyebrow{ font-size:20px; font-weight:700; color:var(#252A34); }
 .rv-title{ margin:12px 0 0; font-weight:700; font-size:clamp(2.2rem,5.6vw,3.9rem); line-height:1.06; letter-spacing:-.035em; }
 .rv-bar{ display:block; width:64px; height:4px; margin-top:22px; background:var(--gold); border-radius:4px;
   transform:scaleX(0); transform-origin:left; transition:transform .8s var(--ease) 1s; }
@@ -331,7 +331,7 @@ export default function ReviewsSection() {
         <div className="rv-top">
           <div className="rv-head">
             <Line i={0} className="rv-eyebrow">
-              From the community
+              From the Community
             </Line>
 
             <h2 className="rv-title">

@@ -50,7 +50,7 @@ const STYLES = `
   transition-delay:calc(var(--i) * 140ms);
   transition:transform 1.2s cubic-bezier(.16,1,.3,1), opacity .6s ease-out; transition-delay:calc(var(--i) * 140ms); }
 .pe-in .pe-line{ opacity:1; transform:translateX(0); }
-.pe-eyebrow{ font-size:18px; font-weight:700; color:var(--gold); }
+.pe-eyebrow{ font-size:20px; font-weight:700; color:var(#252A34); }
 .pe-title{ margin:12px 0 0; font-weight:700; font-size:clamp(2.2rem,5.6vw,3.9rem); line-height:1.06; letter-spacing:-.035em; }
 .pe-bar{ display:block; width:64px; height:4px; margin-top:22px; background:var(--gold); border-radius:4px;
   transform:scaleX(0); transform-origin:left; transition:transform .8s var(--ease) 1s; }
@@ -265,7 +265,7 @@ export default function PlacesExplorer() {
         <div className="pe-top">
           <div className="pe-head">
             <Line i={0} className="pe-eyebrow">
-              Places worth finding
+              Places worth Finding
             </Line>
 
             <h2 className="pe-title">

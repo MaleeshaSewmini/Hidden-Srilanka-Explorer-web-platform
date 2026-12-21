@@ -1018,7 +1018,7 @@ export default function TripPlannerView() {
         {/* ───────────── Sidebar ───────────── */}
         <aside className="flex flex-col gap-6 mb-8 lg:mb-0 lg:sticky lg:top-6 lg:self-start">
           <div className="order-1">
-            <h1 className="text-2xl font-bold tracking-tight">Trip Planner</h1>
+            <h1 className="text-4xl font-Roboto tracking-tight">Trip Planner</h1>
             <button
               onClick={() => setShowWizard(true)}
               className={`${BTN_PRIMARY} w-full mt-4`}
@@ -1030,7 +1030,7 @@ export default function TripPlannerView() {
 
           {/* Current trip, always visible */}
           <div className={`${CARD} p-5 order-3 lg:order-2`}>
-            <p className="text-sm text-[#5b616b] mb-3">Current trip</p>
+            <p className="text-base text-[#5b616b] mb-3">Current Trip</p>
             {activeTrip ? (
               <>
                 {userTrips.length > 1 ? (
@@ -1501,15 +1501,15 @@ export default function TripPlannerView() {
                 <>
                   {routePlan && (
                     <>
-                      <div className="grid grid-cols-2 xl:grid-cols-3 gap-4">
+                      <div className="grid grid-cols-2 xl:grid-cols-3 gap-4 ">
                         <StatTile
-                          icon={<Route className="w-4 h-4" />}
-                          label="Total distance"
+                          icon={<Route className="w-4 h-4 " />}
+                          label="Total Distance"
                           value={`${routePlan.totalDistanceKm.toFixed(1)} km`}
                         />
                         <StatTile
                           icon={<Clock className="w-4 h-4" />}
-                          label="Driving time"
+                          label="Driving Time"
                           value={formatDuration(routePlan.totalDurationMinutes)}
                         />
                         <StatTile

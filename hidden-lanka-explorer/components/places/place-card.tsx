@@ -203,12 +203,12 @@ export default function PlaceCard({ place, compact = false }: PlaceCardProps) {
             }`}
           >
             <div>
-              <dt className="text-base text-neutral-700">Difficulty</dt>
-              <dd className="font-semibold">{difficultyText}</dd>
+              <dt className="text-base text-neutral-700 font-bold">Difficulty</dt>
+              <dd className="font-bold">{difficultyText}</dd>
             </div>
             <div>
-              <dt className="text-base text-neutral-800">Best Season</dt>
-              <dd className="font-semibold">{seasonText}</dd>
+              <dt className="text-base text-neutral-800 font-bold">Best Season</dt>
+              <dd className="font-roboto font-bold">{seasonText}</dd>
             </div>
           </dl>
 

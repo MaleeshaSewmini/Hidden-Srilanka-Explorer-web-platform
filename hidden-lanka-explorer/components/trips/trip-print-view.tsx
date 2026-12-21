@@ -17,7 +17,7 @@ export default function TripPrintView({ trip }: TripPrintViewProps) {
           {trip.title}
         </h1>
         <p className="text-sm text-gray-700 mt-1">
-          Hidden Sri Lanka Explorer · Official Custom Itinerary
+         CeylonTrail · Official Custom Itinerary
         </p>
 
         <div className="grid grid-cols-4 gap-4 mt-4 text-xs">

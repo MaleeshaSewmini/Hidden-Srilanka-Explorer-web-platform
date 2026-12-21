@@ -113,18 +113,18 @@ export default function BudgetCalculator({
       <div className="rounded-2xl bg-white p-5 border border-[#0b2417]/10 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="font-bold text-[#0b2417] text-base sm:text-lg flex items-center gap-2">
-              <Wallet size={19} className="text-[#c99a43]" />
+            <h3 className="font-Roboto text-[black] text-base sm:text-lg flex items-center gap-2 font-size:900px font-bold">
+              <Wallet size={19} className="text-[black]" />
               <span>Trip Expense Calculator</span>
             </h3>
-            <p className="text-xs text-[#718078]">
+            <p className="text-sm text-[#718078]">
               Itemized estimates compared against your target budget of{" "}
               {formatCurrency(totalBudget, currency)}
             </p>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-xs text-[#718078]">Target Budget:</span>
+            <span className="text-sm text-[#718078]">Target Budget:</span>
             <input
               type="number"
               step={5000}
@@ -190,7 +190,7 @@ export default function BudgetCalculator({
           <button
             type="button"
             onClick={() => setShowAddForm((s) => !s)}
-            className="inline-flex items-center gap-1 text-xs font-bold text-[#123b26] hover:text-[#c99a43]"
+            className="inline-flex items-center gap-1 text-base font-bold text-[#123b26] hover:text-[#c99a43]"
           >
             <Plus size={14} />
             <span>{showAddForm ? "Cancel Add Expense" : "Add Custom Expense"}</span>
