@@ -133,6 +133,9 @@ export function buildHotelSearchAnchors(
   return anchors;
 }
 
+const clientHotelsCache = new Map<string, NearbyHotelsResponse>();
+const MAX_CLIENT_HOTELS_CACHE = 80;
+
 export async function fetchNearbyHotels(params: {
   places: Array<Pick<PlaceRecord, "id" | "name" | "district" | "latitude" | "longitude">>;
   tier?: AccommodationTier;
@@ -148,18 +151,42 @@ export async function fetchNearbyHotels(params: {
     return { hotels: [], source: "none", areaBookingUrl: null };
   }
 
+  const tier = params.tier ?? "mid_range";
+  const radiusMeters = params.radiusMeters ?? 15000;
+  const limit = params.limit ?? 8;
+  const checkin = params.checkin ?? null;
+  const checkout = params.checkout ?? null;
+  const travelers = params.travelers ?? 2;
+
+  const cacheKey = JSON.stringify({
+    anchors: anchors.map(
+      (a) => `${a.id}:${a.latitude.toFixed(3)},${a.longitude.toFixed(3)}`
+    ),
+    tier,
+    radiusMeters,
+    limit,
+    checkin,
+    checkout,
+    travelers,
+  });
+
+  const cached = clientHotelsCache.get(cacheKey);
+  if (cached) {
+    return cached;
+  }
+
   const response = await fetch("/api/hotels/nearby", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     signal: params.signal,
     body: JSON.stringify({
       places: anchors,
-      tier: params.tier ?? "mid_range",
-      radiusMeters: params.radiusMeters ?? 15000,
-      limit: params.limit ?? 8,
-      checkin: params.checkin ?? null,
-      checkout: params.checkout ?? null,
-      travelers: params.travelers ?? 2,
+      tier,
+      radiusMeters,
+      limit,
+      checkin,
+      checkout,
+      travelers,
     }),
   });
 
@@ -168,6 +195,13 @@ export async function fetchNearbyHotels(params: {
     throw new Error(text || "Could not load nearby hotels.");
   }
 
-  return (await response.json()) as NearbyHotelsResponse;
+  const data = (await response.json()) as NearbyHotelsResponse;
+  if (clientHotelsCache.size >= MAX_CLIENT_HOTELS_CACHE) {
+    const oldest = clientHotelsCache.keys().next().value;
+    if (oldest) clientHotelsCache.delete(oldest);
+  }
+  clientHotelsCache.set(cacheKey, data);
+
+  return data;
 }
 

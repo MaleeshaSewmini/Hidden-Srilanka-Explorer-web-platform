@@ -2,6 +2,7 @@
 
 import {
   ComponentProps,
+  useDeferredValue,
   useEffect,
   useMemo,
   useRef,
@@ -366,6 +367,7 @@ export default function NearbyPlacesDiscovery({
 }: NearbyPlacesDiscoveryProps) {
   const [selectedRadius, setSelectedRadius] = useState<number>(0);
   const [searchQuery, setSearchQuery] = useState("");
+  const deferredSearchQuery = useDeferredValue(searchQuery);
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [sortBy, setSortBy] = useState<SortKey>("distance_asc");
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
@@ -384,66 +386,69 @@ export default function NearbyPlacesDiscovery({
     return Array.from(categories).sort((a, b) => a.localeCompare(b));
   }, [places, categoryNames]);
 
+  // Precompute distances once per startLocation/places change rather than on every filter keystroke.
+  const placesWithDistance = useMemo<PlaceWithDistance[]>(() => {
+    return places.map((place) => {
+      const hasCoordinates =
+        Number.isFinite(place.latitude) && Number.isFinite(place.longitude);
+      if (!hasCoordinates) return place;
+
+      const dist = calculateHaversineDistance(
+        startLocation.latitude,
+        startLocation.longitude,
+        place.latitude,
+        place.longitude
+      );
+      return {
+        ...place,
+        distance_km: dist,
+        estimated_drive_minutes: estimateTravelMinutes(dist, "driving"),
+      };
+    });
+  }, [places, startLocation.latitude, startLocation.longitude]);
+
+  const tripPlaceIdSet = useMemo(() => new Set(tripPlaceIds), [tripPlaceIds]);
+
   // Keep catalog places without coordinates in the list, but only map places
   // whose distances can be calculated.
   const processedPlaces = useMemo<PlaceWithDistance[]>(() => {
-    return places
-      .map((place) => {
-        const hasCoordinates =
-          Number.isFinite(place.latitude) && Number.isFinite(place.longitude);
-        if (!hasCoordinates) return place;
+    const q = deferredSearchQuery.trim().toLowerCase();
+    const catLower = selectedCategory.toLowerCase();
 
-        const dist = calculateHaversineDistance(
-          startLocation.latitude,
-          startLocation.longitude,
-          place.latitude,
-          place.longitude
-        );
-        return {
-          ...place,
-          distance_km: dist,
-          estimated_drive_minutes: estimateTravelMinutes(dist, "driving"),
-        };
-      })
-      .filter((place) => {
-        if (selectedRadius > 0 && !tripPlaceIds.includes(place.id)) {
-          if (place.distance_km == null || place.distance_km > selectedRadius) {
-            return false;
-          }
-        }
-
-        if (
-          place.distance_km != null &&
-          !Number.isFinite(place.distance_km)
-        ) {
+    return placesWithDistance.filter((place) => {
+      if (selectedRadius > 0 && !tripPlaceIdSet.has(place.id)) {
+        if (place.distance_km == null || place.distance_km > selectedRadius) {
           return false;
         }
+      }
 
-        if (
-          selectedCategory !== "all" &&
-          place.category_name?.toLowerCase() !== selectedCategory.toLowerCase()
-        ) {
-          return false;
-        }
+      if (place.distance_km != null && !Number.isFinite(place.distance_km)) {
+        return false;
+      }
 
-        if (searchQuery.trim()) {
-          const q = searchQuery.toLowerCase();
-          const match =
-            place.name.toLowerCase().includes(q) ||
-            place.district?.toLowerCase().includes(q) ||
-            place.nearest_town?.toLowerCase().includes(q) ||
-            place.short_description?.toLowerCase().includes(q);
-          if (!match) return false;
-        }
-        return true;
-      });
+      if (
+        selectedCategory !== "all" &&
+        place.category_name?.toLowerCase() !== catLower
+      ) {
+        return false;
+      }
+
+      if (q) {
+        const match =
+          place.name.toLowerCase().includes(q) ||
+          place.district?.toLowerCase().includes(q) ||
+          place.nearest_town?.toLowerCase().includes(q) ||
+          place.short_description?.toLowerCase().includes(q);
+        if (!match) return false;
+      }
+      return true;
+    });
   }, [
-    places,
-    startLocation,
+    placesWithDistance,
     selectedRadius,
     selectedCategory,
-    searchQuery,
-    tripPlaceIds,
+    deferredSearchQuery,
+    tripPlaceIdSet,
   ]);
 
   const sortedPlaces = useMemo(() => {
@@ -466,31 +471,16 @@ export default function NearbyPlacesDiscovery({
         if (hasMapData(place)) byId.set(place.id, place);
       });
 
-      places.forEach((place) => {
-        if (
-          !tripPlaceIds.includes(place.id) ||
-          !Number.isFinite(place.latitude) ||
-          !Number.isFinite(place.longitude)
-        ) {
+      placesWithDistance.forEach((place) => {
+        if (!tripPlaceIdSet.has(place.id) || !hasMapData(place)) {
           return;
         }
-
-        const distance = calculateHaversineDistance(
-          startLocation.latitude,
-          startLocation.longitude,
-          place.latitude,
-          place.longitude
-        );
-        byId.set(place.id, {
-          ...place,
-          distance_km: distance,
-          estimated_drive_minutes: estimateTravelMinutes(distance, "driving"),
-        });
+        byId.set(place.id, place);
       });
 
       return Array.from(byId.values());
     },
-    [sortedPlaces, places, tripPlaceIds, startLocation]
+    [sortedPlaces, placesWithDistance, tripPlaceIdSet]
   );
 
   const placesWithoutLocation = sortedPlaces.filter(
@@ -772,7 +762,7 @@ export default function NearbyPlacesDiscovery({
       ) : (
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
           {sortedPlaces.map((place) => {
-            const isInTrip = tripPlaceIds.includes(place.id);
+            const isInTrip = tripPlaceIdSet.has(place.id);
             const highlighted = highlightedId === place.id;
 
             return (
@@ -783,7 +773,7 @@ export default function NearbyPlacesDiscovery({
                 onMouseLeave={() => setHighlightedId(null)}
                 onFocusCapture={() => setHighlightedId(place.id)}
                 onBlurCapture={() => setHighlightedId(null)}
-                className={`rounded-xl transition-shadow ${
+                className={`rounded-xl transition-shadow [content-visibility:auto] [contain-intrinsic-size:420px] ${
                   highlighted ? "ring-2 ring-[#a77a2f] ring-offset-4 ring-offset-[#f5f6f7]" : ""
                 }`}
               >
