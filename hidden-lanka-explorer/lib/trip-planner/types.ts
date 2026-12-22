@@ -176,3 +176,32 @@ export type RoutePlan = {
   isOsrm: boolean;
 };
 
+export type HotelSearchAnchor = {
+  id: string;
+  name: string;
+  district?: string;
+  latitude: number;
+  longitude: number;
+};
+
+export type HotelSuggestion = {
+  id: string;
+  name: string;
+  category: string;
+  address: string | null;
+  latitude: number;
+  longitude: number;
+  rating: number | null;
+  userRatingCount: number | null;
+  priceLevel: string | null;
+  tier: AccommodationTier;
+  distanceKm: number;
+  estimatedDriveMinutes: number;
+  nearestPlaceId: string;
+  nearestPlaceName: string;
+  photoUrl: string | null;
+  googleMapsUrl: string;
+  bookingUrl: string;
+  source: "google_places" | "google_places_legacy" | "openstreetmap";
+};
+

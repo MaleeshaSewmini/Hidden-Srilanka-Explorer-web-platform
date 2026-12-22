@@ -1,8 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { PlaceRecord, TimeSlot, TripDestination } from "@/lib/trip-planner/types";
+import {
+  AccommodationTier,
+  PlaceRecord,
+  TimeSlot,
+  TripDestination,
+} from "@/lib/trip-planner/types";
 import { findNearbyAlternatives } from "@/lib/trip-planner/recommendations";
+import { computeTripDayDateRange } from "@/lib/trip-planner/hotels";
+import NearbyHotelsSuggestions from "@/components/trips/nearby-hotels-suggestions";
 import {
   Calendar,
   ArrowUp,
@@ -31,6 +38,9 @@ interface ItineraryDayViewProps {
   destinations: TripDestination[];
   allAvailablePlaces: PlaceRecord[];
   durationDays: number;
+  startDate?: string | null;
+  travelerCount?: number;
+  accommodationTier?: AccommodationTier;
   onUpdateDestinations: (destinations: TripDestination[]) => void;
   onAddDestination: (place: PlaceRecord, dayNumber: number) => void;
   onMarkVisited: (dest: TripDestination) => void;
@@ -52,6 +62,9 @@ export default function ItineraryDayView({
   destinations,
   allAvailablePlaces,
   durationDays,
+  startDate = null,
+  travelerCount = 2,
+  accommodationTier = "mid_range",
   onUpdateDestinations,
   onAddDestination,
   onMarkVisited,
@@ -542,6 +555,19 @@ export default function ItineraryDayView({
                 </div>
               );
             })}
+
+            <NearbyHotelsSuggestions
+              places={currentDayDestinations
+                .map((d) => d.place)
+                .filter((p): p is PlaceRecord => Boolean(p))}
+              tier={accommodationTier}
+              checkin={computeTripDayDateRange(startDate, activeDay).checkin}
+              checkout={computeTripDayDateRange(startDate, activeDay).checkout}
+              travelers={travelerCount}
+              title={`Suggested Hotels Near Day ${activeDay} Stops`}
+              subtitle="Stays near your selected Day stops via Google Places & Booking.com."
+              variant="full"
+            />
           </div>
         )}
       </section>

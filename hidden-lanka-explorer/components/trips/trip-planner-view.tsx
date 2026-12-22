@@ -801,6 +801,11 @@ export default function TripPlannerView() {
                   destinations={activeTrip.destinations ?? []}
                   allAvailablePlaces={allPlaces}
                   durationDays={activeTrip.duration_days}
+                  startDate={activeTrip.start_date}
+                  travelerCount={activeTrip.traveler_count}
+                  accommodationTier={
+                    activeTrip.preferences?.accommodation_tier ?? "mid_range"
+                  }
                   onUpdateDestinations={(destinations) =>
                     updateTrip({ ...activeTrip, destinations })
                   }

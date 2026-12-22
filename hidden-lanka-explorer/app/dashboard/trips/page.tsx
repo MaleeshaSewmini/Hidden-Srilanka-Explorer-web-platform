@@ -32,6 +32,8 @@ import BudgetCalculator from "@/components/trips/budget-calculator";
 import TripShareModal from "@/components/trips/trip-share-modal";
 import TripPrintView from "@/components/trips/trip-print-view";
 import NotificationCenter from "@/components/notifications/notification-center";
+import NearbyHotelsSuggestions from "@/components/trips/nearby-hotels-suggestions";
+import { computeTripDayDateRange } from "@/lib/trip-planner/hotels";
 import {
   MapPin,
   Plus,
@@ -84,10 +86,10 @@ const SPINNER =
      components to the new neutral palette, until you edit those files directly.
 */
 const GLOBAL_CSS = String.raw`
-.tp-root, .tp-root * { font-family: Arial, Helvetica, sans-serif; }
+.tp-root, .tp-root * { font-family: Roboto; }
 .tp-root :focus-visible { outline: 3px solid #2fa783; outline-offset: 2px; }
 
-.tp-root .text-xs   { font-size: 14px; line-height: 20px; }
+.tp-root .text-xs   { font-size: 16px; line-height: 20px; }
 .tp-root .text-sm   { font-size: 16px; line-height: 24px; }
 .tp-root .text-base { font-size: 18px; line-height: 28px; }
 .tp-root .text-lg   { font-size: 20px; line-height: 28px; }
@@ -156,8 +158,8 @@ const NAV_GROUPS: { label: string; items: { id: DashboardTab; label: string; ico
   {
     label: "Plan",
     items: [
-      { id: "trips", label: "My trips", icon: <Calendar className="w-5 h-5" /> },
-      { id: "discover", label: "Discover places", icon: <MapPin className="w-5 h-5" /> },
+      { id: "trips", label: "My Trips", icon: <Calendar className="w-5 h-5" /> },
+      { id: "discover", label: "Discover Places", icon: <MapPin className="w-5 h-5" /> },
       { id: "itinerary", label: "Itinerary", icon: <Route className="w-5 h-5" /> },
     ],
   },
@@ -1120,6 +1122,22 @@ export default function TripPlannerView() {
               </div>
             ))}
           </nav>
+
+          {activeTrip && tripDestinationPlaces.length > 0 && (
+            <div className="order-4">
+              <NearbyHotelsSuggestions
+                places={tripDestinationPlaces}
+                tier={activeTrip.preferences?.accommodation_tier ?? "mid_range"}
+                checkin={computeTripDayDateRange(activeTrip.start_date, 1).checkin}
+                checkout={computeTripDayDateRange(activeTrip.start_date, 1).checkout}
+                travelers={activeTrip.traveler_count}
+                title="Nearby Hotels"
+                subtitle="Based on your selected places"
+                variant="compact"
+                maxItems={3}
+              />
+            </div>
+          )}
         </aside>
 
         {/* ───────────── Main content ───────────── */}
@@ -1422,6 +1440,11 @@ export default function TripPlannerView() {
                       Number.isFinite(activeTrip.duration_days)
                         ? Math.max(1, Math.floor(activeTrip.duration_days))
                         : 1
+                    }
+                    startDate={activeTrip.start_date}
+                    travelerCount={activeTrip.traveler_count}
+                    accommodationTier={
+                      activeTrip.preferences?.accommodation_tier ?? "mid_range"
                     }
                     onUpdateDestinations={(destinations) =>
                       updateTrip({ ...activeTrip, destinations })

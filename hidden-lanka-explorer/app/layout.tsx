@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Syne, Plus_Jakarta_Sans } from "next/font/google";
+import { Syne, Plus_Jakarta_Sans, Roboto } from "next/font/google";
 
 import "leaflet/dist/leaflet.css";
 import "./globals.css";
@@ -20,6 +20,11 @@ const outfit = Plus_Jakarta_Sans({
   subsets: ["latin"],
   variable: "--font-outfit",
 });
+const roboto = Roboto({
+  subsets: ["latin"],
+  weight: ["400", "500", "700"],
+  variable: "--font-roboto",
+});
 
 export const metadata: Metadata = {
   title: "CeylonTrail",
@@ -33,7 +38,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${display.variable} ${outfit.variable}`}>
+    <html lang="en" className={`${display.variable} ${outfit.variable} ${roboto.variable}`}>
       <body>
         <TripProvider>
           <Preloader />

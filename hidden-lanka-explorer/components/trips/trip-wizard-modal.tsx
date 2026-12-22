@@ -6,7 +6,9 @@ import { LocationPoint, PlaceRecord, TransportMode, Trip, TripPreference } from 
 import { SRI_LANKA_HUBS } from "@/lib/trip-planner/distance";
 import { getRecommendedPlaces } from "@/lib/trip-planner/recommendations";
 import { generateDefaultTripExpenses } from "@/lib/trip-planner/budget";
+import { computeTripDayDateRange } from "@/lib/trip-planner/hotels";
 import LocationSelector from "./location-selector";
+import NearbyHotelsSuggestions from "./nearby-hotels-suggestions";
 import {
   X,
   Sparkles,
@@ -631,6 +633,22 @@ export default function TripWizardModal({
                   );
                 })}
               </ul>
+
+              {selectedPlaceIds.length > 0 && (
+                <NearbyHotelsSuggestions
+                  places={availablePlaces.filter((p) =>
+                    selectedPlaceIds.includes(p.id)
+                  )}
+                  tier={accommodationTier}
+                  checkin={computeTripDayDateRange(startDate, 1).checkin}
+                  checkout={computeTripDayDateRange(startDate, 1).checkout}
+                  travelers={travelerCount}
+                  title="Nearby Hotels for Selected Places"
+                  subtitle="Auto-matched via Google Places & Booking.com"
+                  variant="compact"
+                  maxItems={3}
+                />
+              )}
             </div>
           )}
         </div>
