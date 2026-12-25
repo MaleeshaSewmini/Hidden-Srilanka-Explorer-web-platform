@@ -50,9 +50,9 @@ interface ItineraryDayViewProps {
 
 const MAX_DAYS = 60;
 
-const CARD = "bg-white rounded-xl border border-[#e3e6ea]";
+const CARD = "bg-white rounded-xl border border-[#e3e6ea] font-Roboto font-size: 18px " ;
 const FIELD =
-  "w-full rounded-lg border border-[#d3d7dd] bg-white px-3 py-2.5 text-sm text-[#16181d] focus:border-[#a77a2f] focus:outline-none";
+  "w-full rounded-lg border border-[#d3d7dd] bg-white px-3 py-2.5 text-base text-[#16181d] focus:border-[#a77a2f] focus:outline-none";
 const BTN_SECONDARY =
   "inline-flex items-center justify-center gap-2 bg-white border border-[#d3d7dd] hover:border-[#16181d] text-[#16181d] font-bold px-4 py-2.5 rounded-lg text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
 const BTN_PRIMARY =
