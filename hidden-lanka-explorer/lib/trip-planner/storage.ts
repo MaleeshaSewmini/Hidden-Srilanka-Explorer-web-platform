@@ -4,6 +4,28 @@ import { Trip } from "./types";
 const LOCAL_STORAGE_TRIPS_KEY = "lanka_personalized_trips";
 const LOCAL_STORAGE_VISITED_KEY = "lanka_visited_places";
 
+function readLocalTrips(): Trip[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const saved = localStorage.getItem(LOCAL_STORAGE_TRIPS_KEY);
+    if (!saved) return [];
+    const parsed = JSON.parse(saved);
+    return Array.isArray(parsed) ? (parsed as Trip[]) : [];
+  } catch (e) {
+    console.error("Local storage load error:", e);
+    return [];
+  }
+}
+
+function writeLocalTrips(trips: Trip[]): void {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(LOCAL_STORAGE_TRIPS_KEY, JSON.stringify(trips));
+  } catch (e) {
+    console.error("Local storage save error:", e);
+  }
+}
+
 /**
  * Loads all trips for the authenticated user, or falls back to local storage
  */
@@ -30,10 +52,7 @@ export async function loadUserTrips(): Promise<Trip[]> {
         .order("created_at", { ascending: false });
 
       if (!tripsErr && dbTrips && dbTrips.length > 0) {
-        // Cache in localStorage
-        try {
-          localStorage.setItem(LOCAL_STORAGE_TRIPS_KEY, JSON.stringify(dbTrips));
-        } catch {}
+        writeLocalTrips(dbTrips as Trip[]);
         return dbTrips as Trip[];
       }
     } catch (err) {
@@ -41,19 +60,7 @@ export async function loadUserTrips(): Promise<Trip[]> {
     }
   }
 
-  // Fallback to local storage
-  if (typeof window !== "undefined") {
-    try {
-      const saved = localStorage.getItem(LOCAL_STORAGE_TRIPS_KEY);
-      if (saved) {
-        return JSON.parse(saved);
-      }
-    } catch (e) {
-      console.error("Local storage load error:", e);
-    }
-  }
-
-  return [];
+  return readLocalTrips();
 }
 
 /**
@@ -100,26 +107,28 @@ export async function saveTrip(trip: Trip): Promise<Trip> {
       );
 
       if (!tripErr) {
-        // 2. Upsert preferences
+        // Run independent relation syncs in parallel instead of sequentially
+        const relationTasks: Promise<unknown>[] = [];
+
         if (tripToSave.preferences) {
-          await supabase.from("trip_preferences").upsert(
-            {
-              trip_id: tripToSave.id,
-              interests: tripToSave.preferences.interests,
-              preferred_districts: tripToSave.preferences.preferred_districts,
-              preferred_categories: tripToSave.preferences.preferred_categories,
-              pace: tripToSave.preferences.pace,
-              accommodation_tier: tripToSave.preferences.accommodation_tier,
-            },
-            { onConflict: "trip_id" }
+          relationTasks.push(
+            Promise.resolve(
+              supabase.from("trip_preferences").upsert(
+                {
+                  trip_id: tripToSave.id,
+                  interests: tripToSave.preferences.interests,
+                  preferred_districts: tripToSave.preferences.preferred_districts,
+                  preferred_categories: tripToSave.preferences.preferred_categories,
+                  pace: tripToSave.preferences.pace,
+                  accommodation_tier: tripToSave.preferences.accommodation_tier,
+                },
+                { onConflict: "trip_id" }
+              )
+            )
           );
         }
 
-        // 3. Upsert destinations
         if (tripToSave.destinations && tripToSave.destinations.length > 0) {
-          // Delete existing for this trip and re-insert for clean sequence
-          await supabase.from("trip_destinations").delete().eq("trip_id", tripToSave.id);
-
           const destinationRows = tripToSave.destinations.map((d, idx) => ({
             trip_id: tripToSave.id,
             place_id: d.place_id,
@@ -132,13 +141,15 @@ export async function saveTrip(trip: Trip): Promise<Trip> {
             visited_at: d.visited_at || null,
           }));
 
-          await supabase.from("trip_destinations").insert(destinationRows);
+          relationTasks.push(
+            (async () => {
+              await supabase.from("trip_destinations").delete().eq("trip_id", tripToSave.id);
+              await supabase.from("trip_destinations").insert(destinationRows);
+            })()
+          );
         }
 
-        // 4. Upsert expenses
         if (tripToSave.expenses && tripToSave.expenses.length > 0) {
-          await supabase.from("trip_expenses").delete().eq("trip_id", tripToSave.id);
-
           const expenseRows = tripToSave.expenses.map((e) => ({
             trip_id: tripToSave.id,
             category: e.category,
@@ -148,7 +159,16 @@ export async function saveTrip(trip: Trip): Promise<Trip> {
             notes: e.notes || null,
           }));
 
-          await supabase.from("trip_expenses").insert(expenseRows);
+          relationTasks.push(
+            (async () => {
+              await supabase.from("trip_expenses").delete().eq("trip_id", tripToSave.id);
+              await supabase.from("trip_expenses").insert(expenseRows);
+            })()
+          );
+        }
+
+        if (relationTasks.length > 0) {
+          await Promise.all(relationTasks);
         }
       }
     } catch (err) {
@@ -156,17 +176,10 @@ export async function saveTrip(trip: Trip): Promise<Trip> {
     }
   }
 
-  // Update localStorage cache
-  if (typeof window !== "undefined") {
-    try {
-      const existing = await loadUserTrips();
-      const filtered = existing.filter((t) => t.id !== tripToSave.id);
-      const updated = [tripToSave, ...filtered];
-      localStorage.setItem(LOCAL_STORAGE_TRIPS_KEY, JSON.stringify(updated));
-    } catch (e) {
-      console.error(e);
-    }
-  }
+  // Update localStorage cache without triggering a redundant Supabase reload
+  const existing = readLocalTrips();
+  const filtered = existing.filter((t) => t.id !== tripToSave.id);
+  writeLocalTrips([tripToSave, ...filtered]);
 
   return tripToSave;
 }
@@ -223,15 +236,8 @@ export async function deleteTrip(tripId: string): Promise<void> {
     }
   }
 
-  if (typeof window !== "undefined") {
-    try {
-      const existing = await loadUserTrips();
-      const updated = existing.filter((t) => t.id !== tripId);
-      localStorage.setItem(LOCAL_STORAGE_TRIPS_KEY, JSON.stringify(updated));
-    } catch (e) {
-      console.error(e);
-    }
-  }
+  const existing = readLocalTrips();
+  writeLocalTrips(existing.filter((t) => t.id !== tripId));
 }
 
 /**

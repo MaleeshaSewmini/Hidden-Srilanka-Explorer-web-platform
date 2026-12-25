@@ -16,6 +16,9 @@ import {
   MailOpen,
   Trash2,
 } from "lucide-react";
+import OsmVerificationPanel, {
+  type VerificationSummary,
+} from "@/components/dashboard/osm-verification-panel";
 
 type PlaceRecord = {
   id: string;
@@ -185,6 +188,9 @@ export default function AdminDashboardPage() {
   const [messagesError, setMessagesError] = useState("");
   const [selectedMessageId, setSelectedMessageId] = useState<string | null>(null);
   const [messageFilter, setMessageFilter] = useState<MessageFilter>("all");
+  const [duplicateRadiusMeters, setDuplicateRadiusMeters] = useState(100);
+  const [verificationSummary, setVerificationSummary] =
+    useState<VerificationSummary | null>(null);
 
   const stats = useMemo(() => {
     const total = places.length;
@@ -364,27 +370,44 @@ export default function AdminDashboardPage() {
     };
   }, [loadPlaces, loadMessages]);
 
-  async function handleStatusUpdate(placeId: string, nextStatus: "approved" | "rejected") {
+  async function handleStatusUpdate(
+    placeId: string,
+    nextStatus: "approved" | "rejected",
+    confirmDuplicates = false,
+  ) {
     try {
       setUpdating(placeId);
       setErrorMessage("");
 
-      const { data, error } = await supabase
-        .from("places")
-        .update({
+      const res = await fetch(`/api/admin/places/${placeId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "status",
           status: nextStatus,
-          is_verified: nextStatus === "approved",
-        })
-        .eq("id", placeId)
-        .select("id")
-        .maybeSingle();
+          duplicateRadiusMeters,
+          confirmDuplicates,
+        }),
+      });
 
-      if (error) {
-        throw error;
+      const data = await res.json();
+
+      if (
+        res.status === 409 &&
+        data?.code === "DUPLICATE_DETECTED" &&
+        !confirmDuplicates
+      ) {
+        const proceed = window.confirm(
+          `${data.error}\n\nApprove anyway and override the duplicate check?`,
+        );
+        if (proceed) {
+          await handleStatusUpdate(placeId, nextStatus, true);
+        }
+        return;
       }
 
-      if (!data) {
-        throw new Error("No place was updated. Check that you have review access.");
+      if (!res.ok) {
+        throw new Error(data?.error || "The status update failed.");
       }
 
       await loadPlaces();
@@ -466,47 +489,50 @@ export default function AdminDashboardPage() {
       setSavingEdit(true);
       setErrorMessage("");
 
-      const { data, error } = await supabase
-        .from("places")
-        .update({
-          name: editDraft.name.trim(),
-          slug: editDraft.slug.trim() || null,
-          district: editDraft.district.trim() || null,
-          category_id: editDraft.category_id.trim() || null,
-          nearest_town: editDraft.nearest_town.trim() || null,
-          address: editDraft.address.trim() || null,
-          short_description: editDraft.short_description.trim() || null,
-          description: editDraft.description.trim() || null,
-          latitude,
-          longitude,
-          difficulty: editDraft.difficulty.trim() || null,
-          best_season: editDraft.best_season.trim() || null,
-          best_time: editDraft.best_time.trim() || null,
-          visit_duration: editDraft.visit_duration.trim() || null,
-          entrance_fee: editDraft.entrance_fee.trim() || null,
-          opening_hours: editDraft.opening_hours.trim() || null,
-          distance_from_colombo: distanceFromColombo,
-          accessibility: editDraft.accessibility.trim() || null,
-          transport: editDraft.transport.trim() || null,
-          road_condition: editDraft.road_condition.trim() || null,
-          activities: editDraft.activities
-            .split(",")
-            .map((activity) => activity.trim())
-            .filter(Boolean),
-          safety_level: editDraft.safety_level.trim() || null,
-          safety_tips: editDraft.safety_tips.trim() || null,
-          warnings: editDraft.warnings.trim() || null,
-          hero_image_url: editDraft.hero_image_url.trim() || null,
-          hidden_tips: editDraft.hidden_tips.trim() || null,
-        })
-        .eq("id", selectedPlace.id)
-        .select("id")
-        .maybeSingle();
+      const res = await fetch(`/api/admin/places/${selectedPlace.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "edit",
+          payload: {
+            name: editDraft.name.trim(),
+            slug: editDraft.slug.trim() || null,
+            district: editDraft.district.trim() || null,
+            category_id: editDraft.category_id.trim() || null,
+            nearest_town: editDraft.nearest_town.trim() || null,
+            address: editDraft.address.trim() || null,
+            short_description: editDraft.short_description.trim() || null,
+            description: editDraft.description.trim() || null,
+            latitude,
+            longitude,
+            difficulty: editDraft.difficulty.trim() || null,
+            best_season: editDraft.best_season.trim() || null,
+            best_time: editDraft.best_time.trim() || null,
+            visit_duration: editDraft.visit_duration.trim() || null,
+            entrance_fee: editDraft.entrance_fee.trim() || null,
+            opening_hours: editDraft.opening_hours.trim() || null,
+            distance_from_colombo: distanceFromColombo,
+            accessibility: editDraft.accessibility.trim() || null,
+            transport: editDraft.transport.trim() || null,
+            road_condition: editDraft.road_condition.trim() || null,
+            activities: editDraft.activities
+              .split(",")
+              .map((activity) => activity.trim())
+              .filter(Boolean),
+            safety_level: editDraft.safety_level.trim() || null,
+            safety_tips: editDraft.safety_tips.trim() || null,
+            warnings: editDraft.warnings.trim() || null,
+            hero_image_url: editDraft.hero_image_url.trim() || null,
+            hidden_tips: editDraft.hidden_tips.trim() || null,
+          },
+        }),
+      });
 
-      if (error) throw error;
-      if (!data) {
+      const data = await res.json();
+      if (!res.ok) {
         throw new Error(
-          "No place was updated. Check that you are signed in with an account allowed to edit places and that the place still exists.",
+          data?.error ||
+            "No place was updated. Check that you are signed in with an account allowed to edit places."
         );
       }
 
@@ -522,9 +548,10 @@ export default function AdminDashboardPage() {
   }
 
   async function setMessageRead(messageId: string, isRead: boolean) {
-    // optimistic update, reverted by reload on failure
     setMessages((current) =>
-      current.map((m) => (m.id === messageId ? { ...m, is_read: isRead } : m)),
+      current.map((message) =>
+        message.id === messageId ? { ...message, is_read: isRead } : message,
+      ),
     );
 
     try {
@@ -536,7 +563,9 @@ export default function AdminDashboardPage() {
         .maybeSingle();
 
       if (error) throw error;
-      if (!data) throw new Error("No message was updated. Check that you have admin access.");
+      if (!data) {
+        throw new Error("No message was updated. Check that you have admin access.");
+      }
     } catch (error) {
       console.error("UPDATE_MESSAGE_ERROR", error);
       setMessagesError(`Unable to update message: ${getErrorMessage(error)}`);
@@ -558,7 +587,9 @@ export default function AdminDashboardPage() {
         .maybeSingle();
 
       if (error) throw error;
-      if (!data) throw new Error("No message was deleted. Check that you have admin access.");
+      if (!data) {
+        throw new Error("No message was deleted. Check that you have admin access.");
+      }
 
       await loadMessages();
     } catch (error) {
@@ -570,12 +601,14 @@ export default function AdminDashboardPage() {
   function openReview(place: PlaceRecord) {
     setSelectedId(place.id);
     setEditDraft(null);
+    setVerificationSummary(null);
     setDetailOpen(true);
   }
 
   function closeReview() {
     setDetailOpen(false);
     setEditDraft(null);
+    setVerificationSummary(null);
   }
 
   function renderEditField(
@@ -621,13 +654,11 @@ export default function AdminDashboardPage() {
       </label>
     );
   }
-
   const statsCards = [
     {
       label: "Total places",
       value: stats.total,
       note: "All submissions",
-      card: "bg-[#1e5a41] text-white",
       noteColor: "text-white/80",
     },
     {
@@ -710,11 +741,11 @@ export default function AdminDashboardPage() {
         {/* Header */}
         <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div>
-            <p className="text-[15px] font-semibold uppercase tracking-[0.2em] text-[#4d6f5e]">
+            <p className="text-[16px] font-semibold  tracking-[0.2em] text-[#4d6f5e] Font-Roboto">
               Moderation
             </p>
-            <h2 className="mt-1 text-3xl font-bold tracking-tight text-[#14382a] md:text-4xl">
-              Place review dashboard
+            <h2 className="mt-1 text-3xl font-bold tracking-tight text-[#14382a] md:text-4xl Font-Roboto">
+              Place Review Dashboard
             </h2>
             <p className="mt-2 text-[18px] text-[black]">
               Review community submissions and keep every discovery trustworthy.
@@ -990,6 +1021,7 @@ export default function AdminDashboardPage() {
 
           </>
         ) : (
+          
           <section className="overflow-hidden rounded-2xl border border-[#e6ebe7] bg-white shadow-[0_1px_3px_rgba(20,56,42,0.06)]">
             <div className="flex flex-col gap-3 px-6 pt-5 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-3">
@@ -1263,10 +1295,10 @@ export default function AdminDashboardPage() {
 
             <div className="mt-6 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#6b7a72]">
+                <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[black] Font-Roboto">
                   {selectedPlace.district ?? "Unknown district"}
                 </p>
-                <h3 className="mt-2 text-3xl font-bold text-[#14382a]">
+                <h3 className="mt-2 text-3xl font-bold text-[#14382a] Font-Roboto">
                   {selectedPlace.name ?? "Unnamed place"}
                 </h3>
               </div>
@@ -1278,45 +1310,45 @@ export default function AdminDashboardPage() {
             </div>
 
             <div className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-              <div className="rounded-xl bg-[#f6f8f6] p-3">
-                <p className="text-xs uppercase tracking-[0.18em] text-[#6b7a72]">Category</p>
-                <p className="mt-2 font-semibold text-[#14382a]">{selectedPlace.category_id ?? "Not set"}</p>
+              <div className="rounded-xl bg-[#D3D3D3] p-3">
+                <p className="text-sm uppercase tracking-[0.18em] text-[black] Font-Roboto">Category</p>
+                <p className="mt-2 font-bold text-[#14382a]">{selectedPlace.category_id ?? "Not set"}</p>
               </div>
-              <div className="rounded-xl bg-[#f6f8f6] p-3">
-                <p className="text-xs uppercase tracking-[0.18em] text-[#6b7a72]">Town</p>
-                <p className="mt-2 font-semibold text-[#14382a]">{selectedPlace.nearest_town ?? "Not set"}</p>
+              <div className="rounded-xl bg-[#D3D3D3] p-3">
+                <p className="text-sm uppercase tracking-[0.18em] text-[black] Font-Roboto">Town</p>
+                <p className="mt-2 font-bold text-[#14382a]">{selectedPlace.nearest_town ?? "Not set"}</p>
               </div>
-              <div className="rounded-xl bg-[#f6f8f6] p-3">
-                <p className="text-xs uppercase tracking-[0.18em] text-[#6b7a72]">Difficulty</p>
-                <p className="mt-2 font-semibold text-[#14382a]">{selectedPlace.difficulty ?? "Not set"}</p>
+              <div className="rounded-xl bg-[#D3D3D3] p-3">
+                <p className="text-sm uppercase tracking-[0.18em] text-[black] Font-Roboto">Difficulty</p>
+                <p className="mt-2 font-bold text-[#14382a]">{selectedPlace.difficulty ?? "Not set"}</p>
               </div>
-              <div className="rounded-xl bg-[#f6f8f6] p-3">
-                <p className="text-xs uppercase tracking-[0.18em] text-[#6b7a72]">Submitted</p>
+              <div className="rounded-xl bg-[#D3D3D3] p-3">
+                <p className="text-sm uppercase tracking-[0.18em] text-[black] Font-Roboto">Submitted</p>
                 <p className="mt-2 font-semibold text-[#14382a]">{formatDate(selectedPlace.created_at)}</p>
               </div>
             </div>
 
             <div className="mt-6 grid gap-5 lg:grid-cols-2">
-              <div className="rounded-2xl border border-[#e6ebe7] bg-white p-4">
-                <div className="mb-3 flex items-center gap-2 text-[#1e5a41]">
+              <div className="rounded-2xl border border-[black] bg-white p-4">
+                <div className="mb-3 flex items-center gap-2 text-[black]">
                   <ShieldCheck className="h-4 w-4" />
-                  <h4 className="font-bold">Overview</h4>
+                  <h4 className="font-bold font-Roboto ">Overview</h4>
                 </div>
-                <p className="text-sm leading-7 text-[#31433b]">
+                <p className="text-sm leading-7 text-[black] font-Roboto ">
                   {selectedPlace.description || selectedPlace.short_description || "No description yet."}
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-[#e6ebe7] bg-white p-4">
-                <div className="mb-3 flex items-center gap-2 text-[#1e5a41]">
+              <div className="rounded-2xl border border-[black] bg-white p-4">
+                <div className="mb-3 flex items-center gap-2 text-[black]">
                   <Star className="h-4 w-4" />
-                  <h4 className="font-bold">Highlights</h4>
+                  <h4 className="font-bold font-Roboto">Highlights</h4>
                 </div>
                 <ul className="space-y-2 text-base text-[#31433b]">
-                  <li><strong>Best season:</strong> {selectedPlace.best_season || "Not set"}</li>
-                  <li><strong>Best time:</strong> {selectedPlace.best_time || "Not set"}</li>
-                  <li><strong>Visit duration:</strong> {selectedPlace.visit_duration || "Not set"}</li>
-                  <li><strong>Entrance fee:</strong> {selectedPlace.entrance_fee || "Not set"}</li>
+                  <li><strong>Best Season: </strong> { selectedPlace.best_season || "Not set"}</li>
+                  <li><strong>Best Time: </strong> { selectedPlace.best_time || "Not set"}</li>
+                  <li><strong>Visit Duration: </strong> {selectedPlace.visit_duration || "Not set"}</li>
+                  <li><strong>Entrance Fee: </strong> {selectedPlace.entrance_fee || "Not set"}</li>
                 </ul>
               </div>
             </div>
@@ -1324,38 +1356,49 @@ export default function AdminDashboardPage() {
             <div className="mt-6 rounded-2xl border border-[#e6ebe7] bg-white p-4">
               <div className="mb-3 flex items-center gap-2 text-[#1e5a41]">
                 <MapPinned className="h-4 w-4" />
-                <h4 className="font-bold">Location details</h4>
+                <h4 className="font-bold">Location Details</h4>
               </div>
 
               <div className="grid gap-3 md:grid-cols-2">
-                <div className="rounded-xl bg-[#f6f8f6] p-3 text-sm text-[#31433b]">
-                  <span className="block text-xs uppercase tracking-[0.18em] text-[#6b7a72]">Address</span>
+                <div className="rounded-xl bg-[#D3D3D3] p-3 text-sm text-[#31433b]">
+                  <span className="block text-sm uppercase tracking-[0.18em] text-[black]">Address</span>
                   <span className="mt-2 block font-medium">{selectedPlace.address || "Not provided"}</span>
                 </div>
-                <div className="rounded-xl bg-[#f6f8f6] p-3 text-sm text-[#31433b]">
-                  <span className="block text-xs uppercase tracking-[0.18em] text-[#6b7a72]">Coordinates</span>
+                <div className="rounded-xl bg-[#D3D3D3] p-3 text-sm text-[#31433b]">
+                  <span className="block text-sm uppercase tracking-[0.18em] text-[black]">Coordinates</span>
                   <span className="mt-2 block font-medium">
                     {selectedPlace.latitude ?? "-"}, {selectedPlace.longitude ?? "-"}
                   </span>
                 </div>
-                <div className="rounded-xl bg-[#f6f8f6] p-3 text-sm text-[#31433b]">
-                  <span className="block text-xs uppercase tracking-[0.18em] text-[#6b7a72]">Transport</span>
+                <div className="rounded-xl bg-[#D3D3D3] p-3 text-sm text-[#31433b]">
+                  <span className="block text-sm uppercase tracking-[0.18em] text-[black]">Transport</span>
                   <span className="mt-2 block font-medium">{formatList(selectedPlace.transport)}</span>
                 </div>
-                <div className="rounded-xl bg-[#f6f8f6] p-3 text-sm text-[#31433b]">
-                  <span className="block text-xs uppercase tracking-[0.18em] text-[#6b7a72]">Road condition</span>
+                <div className="rounded-xl bg-[#D3D3D3] p-3 text-sm text-[#31433b]">
+                  <span className="block text-sm uppercase tracking-[0.18em] text-[black]">Road condition</span>
                   <span className="mt-2 block font-medium">{selectedPlace.road_condition || "Not set"}</span>
                 </div>
               </div>
+
+              <OsmVerificationPanel
+                key={selectedPlace.id}
+                placeId={selectedPlace.id}
+                placeName={selectedPlace.name}
+                submittedDistrict={selectedPlace.district}
+                latitude={selectedPlace.latitude}
+                longitude={selectedPlace.longitude}
+                onRadiusChange={setDuplicateRadiusMeters}
+                onVerificationResult={setVerificationSummary}
+              />
             </div>
 
             <div className="mt-6 grid gap-5 lg:grid-cols-2">
               <div className="rounded-2xl border border-[#e6ebe7] bg-white p-4">
-                <h4 className="font-bold text-[#14382a]">Activities</h4>
-                <p className="mt-3 text-sm text-[#31433b]">{formatList(selectedPlace.activities)}</p>
+                <h4 className="font-bold text-[black]">Activities</h4>
+                <p className="mt-3 text-base text-[black]">{formatList(selectedPlace.activities)}</p>
               </div>
               <div className="rounded-2xl border border-[#e6ebe7] bg-white p-4">
-                <h4 className="font-bold text-[#14382a]">Safety</h4>
+                <h4 className="font-bold text-[black]">Safety</h4>
                 <p className="mt-3 text-sm text-[#31433b]">
                   <strong>Level:</strong> {selectedPlace.safety_level || "Not set"}<br />
                   <strong>Tips:</strong> {selectedPlace.safety_tips || "Not added"}<br />
@@ -1365,9 +1408,9 @@ export default function AdminDashboardPage() {
             </div>
 
             <div className="mt-6 rounded-2xl border border-[#e6ebe7] bg-white p-4">
-              <h4 className="font-bold text-[#14382a]">Additional notes</h4>
-              <p className="mt-3 text-sm text-[#31433b]">
-                <strong>Hidden tips:</strong>{" "}
+              <h4 className="font-bold text-[#14382a]">Additional Notes</h4>
+              <p className="mt-3 text-sm text-[black]">
+                <strong>Hidden Tips:</strong>{" "}
                 <span className="whitespace-pre-line">
                   {selectedPlace.hidden_tips || "Not added"}
                 </span>
@@ -1377,7 +1420,12 @@ export default function AdminDashboardPage() {
             <div className="mt-6 flex flex-wrap gap-3">
               <button
                 type="button"
-                disabled={updating === selectedPlace.id || (selectedPlace.status ?? "pending").toLowerCase() === "approved" || (selectedPlace.status ?? "pending").toLowerCase() === "published"}
+                disabled={
+                  updating === selectedPlace.id ||
+                  verificationSummary?.inSriLanka === false ||
+                  (selectedPlace.status ?? "pending").toLowerCase() === "approved" ||
+                  (selectedPlace.status ?? "pending").toLowerCase() === "published"
+                }
                 onClick={() => void handleStatusUpdate(selectedPlace.id, "approved")}
                 className="inline-flex items-center gap-2 rounded-full bg-[#1e5a41] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#174a35] disabled:cursor-not-allowed disabled:opacity-60"
               >
@@ -1387,7 +1435,10 @@ export default function AdminDashboardPage() {
 
               <button
                 type="button"
-                disabled={updating === selectedPlace.id || (selectedPlace.status ?? "pending").toLowerCase() === "rejected"}
+                disabled={
+                  updating === selectedPlace.id ||
+                  (selectedPlace.status ?? "pending").toLowerCase() === "rejected"
+                }
                 onClick={() => void handleStatusUpdate(selectedPlace.id, "rejected")}
                 className="inline-flex items-center gap-2 rounded-full border border-rose-300 bg-rose-50 px-5 py-2.5 text-sm font-semibold text-rose-700 shadow-sm transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-60"
               >

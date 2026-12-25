@@ -17,10 +17,13 @@ interface OSRMRouteResponse {
   }>;
 }
 
+const routeCache = new Map<string, RoutePlan>();
+const MAX_ROUTE_CACHE = 60;
+
 /**
  * Calculates a complete multi-stop route between an ordered list of points:
  * [Start Location, Stop 1, Stop 2, ..., Stop N]
- * Uses OSRM public routing API with automatic fallback to Haversine straight lines.
+ * Uses OSRM public routing API with an in-memory cache and automatic fallback to Haversine straight lines.
  */
 export async function calculateRouteWithOSRM(
   waypoints: Array<{ name: string; latitude: number; longitude: number }>,
@@ -45,6 +48,12 @@ export async function calculateRouteWithOSRM(
   const coordString = waypoints
     .map((w) => `${w.longitude.toFixed(6)},${w.latitude.toFixed(6)}`)
     .join(";");
+
+  const cacheKey = `${profile}:${coordString}`;
+  const cached = routeCache.get(cacheKey);
+  if (cached) {
+    return cached;
+  }
 
   const url = `https://router.project-osrm.org/route/v1/${profile}/${coordString}?overview=full&geometries=geojson`;
 
@@ -104,13 +113,19 @@ export async function calculateRouteWithOSRM(
           });
         }
 
-        return {
+        const plan: RoutePlan = {
           totalDistanceKm,
           totalDurationMinutes,
           legs,
           fullPolyline,
           isOsrm: true,
         };
+        if (routeCache.size >= MAX_ROUTE_CACHE) {
+          const oldest = routeCache.keys().next().value;
+          if (oldest) routeCache.delete(oldest);
+        }
+        routeCache.set(cacheKey, plan);
+        return plan;
       }
     }
   } catch (error) {
