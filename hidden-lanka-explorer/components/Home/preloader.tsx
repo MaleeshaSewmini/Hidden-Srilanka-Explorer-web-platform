@@ -29,7 +29,7 @@ export default function Preloader() {
       className={`fixed inset-0 z-[100] flex items-center justify-center bg-white transition-opacity duration-1000 motion-reduce:transition-none ${
         fading ? "pointer-events-none opacity-0" : "opacity-100"
       }`}
-      style={{ fontFamily: "Arial, Helvetica, sans-serif", fontSize: 20 }}
+      style={{ fontFamily: "Roboto", fontSize: 20 }}
     >
       <style>{`
         @keyframes hl-splash {

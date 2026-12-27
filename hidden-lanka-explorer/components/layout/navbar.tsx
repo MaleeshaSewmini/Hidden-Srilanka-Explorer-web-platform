@@ -86,7 +86,7 @@ export default function Navbar() {
 
             <Link
               href="/places/new"
-              className="rounded-full border border-[#c99a43]/60 px-4 py-2 text-base text-[black] transition hover:bg-[#c99a43] hover:text-[#0b2417]"
+              className="rounded-full border border-[#c99a43]/60 px-4 py-2 text-base text-[black] transition hover:bg-[#A9A9A9] hover:text-[#0b2417] font-bold"
             >
               + Add Place
             </Link>
@@ -120,7 +120,7 @@ export default function Navbar() {
             ) : (
               <Link
                 href="/auth/sign-in"
-                className="rounded-full bg-white px-4 py-2 text-sm font-medium text-[#0b2417] hover:bg-[#f1cf88]"
+                className="rounded-full bg-white px-4 py-2 text-sm font-medium text-[#0b2417] hover:bg-[#A9A9A9]"
               >
                 Sign In
               </Link>

@@ -530,6 +530,15 @@ export default function AddPlacePage() {
     try {
       setSubmitting(true);
 
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
+
+      if (authError || !user) {
+        throw new Error("Please log in before submitting a place.");
+      }
+
       // -------------------------------------------------
       // SLUG
       // -------------------------------------------------
@@ -621,6 +630,8 @@ export default function AddPlacePage() {
         hero_image_url: imageUrl,
 
         hidden_tips: hiddenTips.trim() || null,
+
+        created_by: user.id,
 
         status: "pending",
 

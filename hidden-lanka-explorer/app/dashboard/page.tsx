@@ -55,6 +55,18 @@ type PlaceRecord = {
   is_verified?: boolean | null;
 };
 
+type SubmitterProfile = {
+  id: string;
+  username?: string | null;
+  display_name?: string | null;
+  avatar_url?: string | null;
+  bio?: string | null;
+  district?: string | null;
+  travel_style?: string | null;
+  experience_level?: string | null;
+  website_url?: string | null;
+};
+
 type PlaceEditForm = {
   name: string;
   slug: string;
@@ -156,6 +168,19 @@ function formatList(value: unknown) {
   return String(value);
 }
 
+function getSubmitterName(profile?: SubmitterProfile) {
+  return profile?.display_name?.trim() ||
+    profile?.username?.trim() ||
+    "Unknown contributor";
+}
+
+function getSubmitterInitial(profile?: SubmitterProfile) {
+  const name = getSubmitterName(profile);
+  return name === "Unknown contributor"
+    ? "?"
+    : name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+}
+
 function getErrorMessage(error: unknown) {
   if (error instanceof Error) return error.message;
 
@@ -169,6 +194,7 @@ function getErrorMessage(error: unknown) {
 
 export default function AdminDashboardPage() {
   const [places, setPlaces] = useState<PlaceRecord[]>([]);
+  const [submitters, setSubmitters] = useState<Record<string, SubmitterProfile>>({});
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState<string | null>(null);
@@ -273,6 +299,9 @@ export default function AdminDashboardPage() {
 
   const selectedPlace =
     places.find((place) => place.id === selectedId) ?? places[0] ?? null;
+  const selectedSubmitter = selectedPlace?.created_by
+    ? submitters[selectedPlace.created_by]
+    : undefined;
 
   const loadPlaces = useCallback(async () => {
     try {
@@ -308,6 +337,31 @@ export default function AdminDashboardPage() {
           ? currentId
           : sortedPlaces[0]?.id ?? null
       );
+
+      const submitterIds = Array.from(
+        new Set(
+          sortedPlaces
+            .map((place) => place.created_by)
+            .filter((id): id is string => typeof id === "string" && id.length > 0)
+        )
+      );
+
+      if (submitterIds.length === 0) {
+        setSubmitters({});
+      } else {
+        const { data: profileRows, error: profileError } = await supabase
+          .from("profiles")
+          .select("id, username, display_name, avatar_url, bio, district, travel_style, experience_level, website_url")
+          .in("id", submitterIds);
+
+        if (profileError) throw profileError;
+
+        setSubmitters(
+          Object.fromEntries(
+            ((profileRows ?? []) as SubmitterProfile[]).map((profile) => [profile.id, profile])
+          )
+        );
+      }
     } catch (error) {
       console.error("LOAD_PLACES_ERROR", error);
       setErrorMessage(
@@ -903,8 +957,8 @@ export default function AdminDashboardPage() {
         <section className="mt-6 overflow-hidden rounded-2xl border border-[#e6ebe7] bg-white shadow-[0_1px_3px_rgba(20,56,42,0.06)]">
           <div className="flex flex-col gap-3 px-6 pt-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">
-              <h3 className="text-lg font-semibold text-[#14382a]">Submitted places</h3>
-              <span className="rounded-full bg-[#e3eee7] px-2.5 py-0.5 text-[11px] font-medium text-[#1e5a41]">
+              <h3 className="text-lg font-semibold text-[black]">Submitted Places</h3>
+              <span className="rounded-full bg-[#D3D3D3] px-2.5 py-0.5 text-[13px] font-medium text-[black]">
                 {places.length} places
               </span>
             </div>
@@ -926,7 +980,7 @@ export default function AdminDashboardPage() {
                   key={tab.key}
                   type="button"
                   onClick={() => setActiveTab(tab.key)}
-                  className={`rounded-full px-4 py-1.5 text-xs font-medium transition ${
+                  className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
                     activeTab === tab.key
                       ? "bg-[#1e5a41] text-white"
                       : "text-[#4a5a52] hover:bg-[#eef3ef]"
@@ -941,11 +995,12 @@ export default function AdminDashboardPage() {
 
           {/* Table */}
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-left">
+            <table className="w-full min-w-[880px] text-left">
               <thead>
-                <tr className="bg-[#eef3ef] text-[15px] font-semibold uppercase tracking-[0.14em] text-[black]">
+                <tr className="bg-[#D3D3D3] text-[15px] font-semibold uppercase tracking-[0.14em] text-[black]">
                   <th className="px-6 py-3">Place</th>
                   <th className="px-3 py-3">District</th>
+                  <th className="px-3 py-3">Submitted by</th>
                   <th className="px-3 py-3">Status</th>
                   <th className="px-3 py-3">Verification</th>
                   <th className="px-6 py-3 text-right">Action</th>
@@ -954,13 +1009,13 @@ export default function AdminDashboardPage() {
               <tbody>
                 {loading ? (
                   <tr>
-                    <td colSpan={5} className="px-6 py-10 text-center text-base text-[#6b7a72]">
+                    <td colSpan={6} className="px-6 py-10 text-center text-base text-[#6b7a72]">
                       Loading places...
                     </td>
                   </tr>
                 ) : filteredPlaces.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-6 py-10 text-center text-base text-[#6b7a72]">
+                    <td colSpan={6} className="px-6 py-10 text-center text-base text-[#6b7a72]">
                       {places.length === 0
                         ? "No place submissions found yet."
                         : "No places match your filters."}
@@ -987,6 +1042,36 @@ export default function AdminDashboardPage() {
                       <td className="px-3 py-4 text-base text-[black]">
                         {place.district ?? "Unknown district"}
                       </td>
+                      <td className="px-3 py-4">
+                        {(() => {
+                          const submitter = place.created_by ? submitters[place.created_by] : undefined;
+                          return (
+                            <div className="flex items-center gap-2">
+                              {submitter?.avatar_url ? (
+                                <img
+                                  src={submitter.avatar_url}
+                                  alt=""
+                                  className="h-9 w-9 rounded-full object-cover"
+                                />
+                              ) : (
+                                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#dfe8e2] text-xs font-bold text-[#1e5a41]">
+                                  {getSubmitterInitial(submitter)}
+                                </span>
+                              )}
+                              <div className="min-w-0">
+                                <p className="max-w-32 truncate text-sm font-semibold text-[black]">
+                                  {getSubmitterName(submitter)}
+                                </p>
+                                {submitter?.username ? (
+                                  <p className="max-w-32 truncate text-xs text-[#6b7a72]">
+                                    @{submitter.username}
+                                  </p>
+                                ) : null}
+                              </div>
+                            </div>
+                          );
+                        })()}
+                      </td>
                       <td className="px-3 py-4">{renderTableStatus(place)}</td>
                       <td
                         className={`px-3 py-4 text-base ${
@@ -999,7 +1084,7 @@ export default function AdminDashboardPage() {
                         <button
                           type="button"
                           onClick={() => openReview(place)}
-                          className="rounded-md bg-[#e3eee7] px-4 py-1.5 text-base font-medium text-[black] transition hover:bg-[black] hover:text-white"
+                          className="rounded-md bg-[#D3D3D3] px-4 py-1.5 text-base font-medium text-[black] transition hover:bg-[black] hover:text-white"
                         >
                           Review
                         </button>
@@ -1166,7 +1251,7 @@ export default function AdminDashboardPage() {
         {/* Footer */}
         <footer className="mt-8 flex flex-col gap-1 text-base text-[black] sm:flex-row sm:items-center sm:justify-between">
           <span>CeylonTrail</span>
-          <span>Community discoveries. Thoughtfully reviewed.</span>
+          <span>Community Discoveries. Thoughtfully Reviewed.</span>
         </footer>
       </div>
 
@@ -1326,6 +1411,65 @@ export default function AdminDashboardPage() {
                 <p className="text-sm uppercase tracking-[0.18em] text-[black] Font-Roboto">Submitted</p>
                 <p className="mt-2 font-semibold text-[#14382a]">{formatDate(selectedPlace.created_at)}</p>
               </div>
+            </div>
+
+            <div className="mt-5 rounded-2xl border border-[#dfe7e2] bg-white p-4">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#6b7a72]">
+                Submitted by
+              </p>
+              <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-center">
+                {selectedSubmitter?.avatar_url ? (
+                  <img
+                    src={selectedSubmitter.avatar_url}
+                    alt={getSubmitterName(selectedSubmitter)}
+                    className="h-14 w-14 rounded-full object-cover"
+                  />
+                ) : (
+                  <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#dfe8e2] text-base font-bold text-[#1e5a41]">
+                    {getSubmitterInitial(selectedSubmitter)}
+                  </span>
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="text-lg font-bold text-[#14382a]">
+                    {getSubmitterName(selectedSubmitter)}
+                  </p>
+                  {selectedSubmitter?.username ? (
+                    <p className="text-sm text-[#6b7a72]">@{selectedSubmitter.username}</p>
+                  ) : null}
+                  {selectedSubmitter?.district ? (
+                    <p className="mt-1 text-sm text-[#31433b]">
+                      From {selectedSubmitter.district}
+                    </p>
+                  ) : null}
+                </div>
+                {selectedSubmitter?.website_url ? (
+                  <a
+                    href={selectedSubmitter.website_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex self-start rounded-full border border-[#1e5a41] px-4 py-2 text-sm font-semibold text-[#1e5a41] transition hover:bg-[#1e5a41] hover:text-white"
+                  >
+                    View website
+                  </a>
+                ) : null}
+              </div>
+              {selectedSubmitter?.bio ? (
+                <p className="mt-3 text-sm leading-6 text-[#31433b]">
+                  {selectedSubmitter.bio}
+                </p>
+              ) : null}
+              {selectedSubmitter ? (
+                <p className="mt-3 text-xs text-[#6b7a72]">
+                  {[
+                    selectedSubmitter.travel_style,
+                    selectedSubmitter.experience_level,
+                  ].filter(Boolean).join(" • ") || "Profile details not added"}
+                </p>
+              ) : (
+                <p className="mt-3 text-xs text-[#8a978f]">
+                  Profile unavailable or this submission was made anonymously.
+                </p>
+              )}
             </div>
 
             <div className="mt-6 grid gap-5 lg:grid-cols-2">
