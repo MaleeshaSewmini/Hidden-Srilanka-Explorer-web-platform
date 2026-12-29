@@ -798,6 +798,7 @@ export default function TripPlannerView() {
                 </div>
 
                 <ItineraryDayView
+                  tripId={activeTrip.id}
                   destinations={activeTrip.destinations ?? []}
                   allAvailablePlaces={allPlaces}
                   durationDays={activeTrip.duration_days}

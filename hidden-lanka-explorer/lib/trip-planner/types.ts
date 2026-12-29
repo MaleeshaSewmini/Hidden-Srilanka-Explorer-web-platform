@@ -205,3 +205,37 @@ export type HotelSuggestion = {
   source: "google_places" | "google_places_legacy" | "openstreetmap";
 };
 
+export type WeatherRiskLevel = "low" | "moderate" | "high" | "severe";
+
+export type MonsoonZone =
+  | "southwest_yala"
+  | "northeast_maha"
+  | "central_highlands"
+  | "uva_transition";
+
+export type PlaceWeatherForecast = {
+  placeId: string;
+  date: string;
+  source: "open_meteo_live" | "monsoon_climatology";
+  monsoonZone: MonsoonZone;
+  monsoonLabel: string;
+  weatherCode: number | null;
+  conditionLabel: string;
+  tempMinC: number | null;
+  tempMaxC: number | null;
+  precipitationMm: number | null;
+  precipitationProbability: number | null;
+  windMaxKmh: number | null;
+  riskLevel: WeatherRiskLevel;
+  riskScore: number;
+  shouldTriggerPlanB: boolean;
+  advisory: string;
+};
+
+export type PlanBAlternative = {
+  place: PlaceRecord;
+  distanceKm: number;
+  shelterScore: number;
+  reason: string;
+};
+
