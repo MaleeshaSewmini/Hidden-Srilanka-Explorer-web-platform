@@ -1,6 +1,6 @@
-# Hidden Lanka Explorer
+#CeylonTrail - Hidden Sri Lanka Expolrer
 
-**Hidden Lanka Explorer** is a full-stack travel and community platform for discovering, planning, and sharing hidden places across Sri Lanka. It combines destination discovery, interactive maps, trip planning, traveler profiles, community features, and AI-assisted travel guidance.
+**CeylonTrail** is a full-stack travel and community platform for discovering, planning, and sharing hidden places across Sri Lanka. It combines destination discovery, interactive maps, trip planning, traveler profiles, community features, and AI-assisted travel guidance.
 
 > Live application and source: [Hidden-Srilanka-Explorer-web-platform](https://github.com/MaleeshaSewmini/Hidden-Srilanka-Explorer-web-platform)
 
