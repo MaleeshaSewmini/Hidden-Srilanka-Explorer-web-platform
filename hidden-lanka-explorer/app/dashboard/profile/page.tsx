@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { createClient } from "@supabase/supabase-js";
+import ProfileTravelDashboard from "@/components/profile/profile-travel-dashboard";
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -23,6 +24,7 @@ type Profile = {
   experience_level: string;
   languages: string[];
   website_url: string;
+  is_profile_public: boolean;
 };
 
 const emptyProfile: Omit<Profile, "id"> = {
@@ -36,6 +38,7 @@ const emptyProfile: Omit<Profile, "id"> = {
   experience_level: "",
   languages: [],
   website_url: "",
+  is_profile_public: true,
 };
 
 export default function ProfilePage() {
@@ -73,6 +76,7 @@ export default function ProfilePage() {
           ...data,
           favorite_categories: data.favorite_categories ?? [],
           languages: data.languages ?? [],
+          is_profile_public: data.is_profile_public ?? true,
         });
       } else {
         // Fallback in case the signup trigger did not create the row.
@@ -88,6 +92,7 @@ export default function ProfilePage() {
           experience_level: metadata.experience_level ?? "",
           languages: metadata.languages ?? [],
           website_url: metadata.website_url ?? "",
+          is_profile_public: metadata.is_profile_public ?? true,
         });
       }
 
@@ -269,12 +274,33 @@ export default function ProfilePage() {
             </div>
           </fieldset>
 
+          <label className="privacy">
+            <input
+              type="checkbox"
+              checked={profile.is_profile_public}
+              onChange={(event) =>
+                setProfile((current) => ({
+                  ...current,
+                  is_profile_public: event.target.checked,
+                }))
+              }
+            />
+            <span>
+              <strong>Public profile</strong>
+              <small>
+                Allow your profile to be visible to other users. Turn this off to keep it private.
+              </small>
+            </span>
+          </label>
+
           {message && <p role="status" className="message">{message}</p>}
           <button className="save" disabled={saving}>
             {saving ? "Saving…" : "Save profile"}
           </button>
         </form>
       </section>
+
+      <ProfileTravelDashboard userId={userId} />
 
       <style jsx>{`
         .page { min-height:100vh; background:#f2f4ed; padding:36px 16px; color:#20372b; font-family:Arial,sans-serif; }
@@ -289,6 +315,10 @@ export default function ProfilePage() {
         .avatar { width:62px; height:62px; display:grid; place-items:center; overflow:hidden; border-radius:50%; background:#edf2eb; color:#58735d; font-size:25px; }
         .avatar img { width:100%; height:100%; object-fit:cover; }
         .photo strong,.photo small { display:block; }.photo small { color:#89938b; margin-top:5px; font-size:11px; }
+        label.privacy { display:flex; align-items:flex-start; gap:10px; padding:14px; border:1px solid #dfe5df; border-radius:10px; background:#f6f8f6; }
+        label.privacy input { width:auto; margin:3px 0 0; accent-color:#244d37; }
+        label.privacy strong,label.privacy small { display:block; }
+        label.privacy small { margin-top:4px; color:#718077; font-size:12px; font-weight:400; }
         .grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
         label:not(.photo) { display:grid; gap:7px; font-size:12px; font-weight:700; }
         input,select,textarea { box-sizing:border-box; width:100%; border:1px solid #dfe5df; border-radius:7px; padding:11px; background:white; color:#20372b; font:13px Arial; }

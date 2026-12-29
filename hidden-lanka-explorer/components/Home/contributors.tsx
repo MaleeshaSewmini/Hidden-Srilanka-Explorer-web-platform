@@ -374,7 +374,7 @@ export default function Contributors() {
             </Line>
 
             <h2 className="ct-title">
-              <Line i={1}>Top contributors.</Line>
+              <Line i={1}>Top Contributors.</Line>
             </h2>
             <span className="ct-bar" aria-hidden />
 

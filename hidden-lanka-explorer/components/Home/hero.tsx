@@ -40,9 +40,9 @@ useEffect(() => {
 
       <div className="container-main relative flex min-h-[800px] items-center py-20">
         <div className="max-w-4xl text-white">
-          <div className="mb-5 flex items-center gap-2 text-base text-[#f1cf88]">
+          <div className="mb-5 flex items-center gap-2 text-lg text-[#f1cf88]">
           
-            Beyond the guidebooks
+            Beyond the Guidebooks
           </div>
 <h1 className="font-display text-6xl leading-[0.95] sm:text-7xl lg:text-8xl">
   <span className="flex flex-wrap gap-x-4">
@@ -111,7 +111,7 @@ useEffect(() => {
 
             <button
               type="submit"
-              className="rounded-2xl bg-[#c99a43] px-7 py-4 font-semibold text-[#0b2417] transition hover:bg-[#e1b45e]"
+              className="rounded-2xl bg-[#c99a43] px-7 py-4 font-semibold text-[black] transition hover:bg-[#e1b45e]"
             >
               Search
             </button>
