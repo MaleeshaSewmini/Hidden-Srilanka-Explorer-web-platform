@@ -1,14 +1,30 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AccommodationTier,
   PlaceRecord,
+  PlaceWeatherForecast,
   TimeSlot,
   TripDestination,
 } from "@/lib/trip-planner/types";
+import {
+  sceneFor,
+  SKY,
+  temps,
+  WeatherScene,
+} from "@/components/trips/weather-scene";
 import { findNearbyAlternatives } from "@/lib/trip-planner/recommendations";
 import { computeTripDayDateRange } from "@/lib/trip-planner/hotels";
+import {
+  fetchWeatherForStops,
+  findRainSafePlanBAlternatives,
+  resolveDayForecastDate,
+} from "@/lib/trip-planner/weather";
+import {
+  createInAppNotification,
+  getNotificationPreferences,
+} from "@/lib/trip-planner/notifications";
 import NearbyHotelsSuggestions from "@/components/trips/nearby-hotels-suggestions";
 import {
   Calendar,
@@ -22,6 +38,13 @@ import {
   ChevronUp,
   Plus,
   Minus,
+  BedDouble,
+  CloudRain,
+  CloudSun,
+  AlertTriangle,
+  RefreshCw,
+  RotateCcw,
+  ShieldCheck,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -35,6 +58,7 @@ import Link from "next/link";
    ========================================================================== */
 
 interface ItineraryDayViewProps {
+  tripId?: string;
   destinations: TripDestination[];
   allAvailablePlaces: PlaceRecord[];
   durationDays: number;
@@ -48,17 +72,30 @@ interface ItineraryDayViewProps {
   onChangeDuration?: (days: number, destinations: TripDestination[]) => void;
 }
 
+type AutoSwapBatch = {
+  day: number;
+  date: string;
+  items: Array<{
+    destId: string;
+    originalPlace: PlaceRecord;
+    originalNotes?: string | null;
+    replacementPlace: PlaceRecord;
+    advisory: string;
+  }>;
+};
+
 const MAX_DAYS = 60;
 
 const CARD = "bg-white rounded-xl border border-[#e3e6ea] font-Roboto font-size: 18px " ;
 const FIELD =
   "w-full rounded-lg border border-[#d3d7dd] bg-white px-3 py-2.5 text-base text-[#16181d] focus:border-[#a77a2f] focus:outline-none";
 const BTN_SECONDARY =
-  "inline-flex items-center justify-center gap-2 bg-white border border-[#d3d7dd] hover:border-[#16181d] text-[#16181d] font-bold px-4 py-2.5 rounded-lg text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
+  "inline-flex items-center justify-center gap-2 bg-white border border-[#d3d7dd] hover:border-[#16181d] text-[#16181d] font-bold px-4 py-2.5 rounded-lg text-base transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
 const BTN_PRIMARY =
-  "inline-flex items-center justify-center gap-2 bg-[#a77a2f] hover:bg-[#8f6824] text-white font-bold px-4 py-2.5 rounded-lg text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
+  "inline-flex items-center justify-center gap-2 bg-[#a77a2f] hover:bg-[#8f6824] text-white font-bold px-4 py-2.5 rounded-lg text-base transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
 
 export default function ItineraryDayView({
+  tripId,
   destinations,
   allAvailablePlaces,
   durationDays,
@@ -75,6 +112,37 @@ export default function ItineraryDayView({
     useState<string | null>(null);
   const [confirmRemoveDay, setConfirmRemoveDay] = useState(false);
 
+  // Live weather, monsoon alerts, and automatic Plan-B swap state
+  const [autoSwapEnabled, setAutoSwapEnabled] = useState(false);
+  const [weatherExpanded, setWeatherExpanded] = useState(false);
+  const [hotelsExpanded, setHotelsExpanded] = useState(false);
+  const [forecastDateOverride, setForecastDateOverride] = useState<string | null>(null);
+  const [weatherByPlaceId, setWeatherByPlaceId] = useState<
+    Record<string, PlaceWeatherForecast>
+  >({});
+  const [weatherLoading, setWeatherLoading] = useState(false);
+  const [weatherError, setWeatherError] = useState<string | null>(null);
+  const [lastAutoSwap, setLastAutoSwap] = useState<AutoSwapBatch | null>(null);
+
+  const autoSwappedKeysRef = useRef<Set<string>>(new Set());
+  const revertedDestIdsRef = useRef<Set<string>>(new Set());
+  const latestPropsRef = useRef({
+    destinations,
+    allAvailablePlaces,
+    onUpdateDestinations,
+    autoSwapEnabled,
+    tripId,
+  });
+  useEffect(() => {
+    latestPropsRef.current = {
+      destinations,
+      allAvailablePlaces,
+      onUpdateDestinations,
+      autoSwapEnabled,
+      tripId,
+    };
+  }, [destinations, allAvailablePlaces, onUpdateDestinations, autoSwapEnabled, tripId]);
+
   const totalDays = Number.isFinite(durationDays)
     ? Math.max(1, Math.floor(durationDays))
     : 1;
@@ -87,10 +155,8 @@ export default function ItineraryDayView({
 
   // If the trip gets shorter, never stay on a day that no longer exists
   const activeDay = Math.min(Math.max(selectedDay, 1), totalDays);
-  useEffect(() => {
-    setSelectedDay((prev) => Math.min(Math.max(prev, 1), totalDays));
-    setConfirmRemoveDay(false);
-  }, [totalDays]);
+  const effectiveDate =
+    forecastDateOverride ?? resolveDayForecastDate(startDate, activeDay);
 
   // Stops planned beyond the last day (old data) are shown on the last day
   const dayOf = (d: TripDestination) =>
@@ -116,6 +182,252 @@ export default function ItineraryDayView({
       .sort((a, b) => a.order_index - b.order_index);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [destinations, activeDay, totalDays]);
+
+  const currentDayStopsKey = useMemo(
+    () =>
+      currentDayDestinations
+        .map((d) => `${d.id}:${d.place_id}:${d.is_visited ? 1 : 0}`)
+        .join("|"),
+    [currentDayDestinations]
+  );
+
+  const handleSwapDestination = (
+    destId: string,
+    replacementPlace: PlaceRecord,
+    reasonNote?: string
+  ) => {
+    const updated = destinations.map((d) =>
+      d.id === destId
+        ? {
+            ...d,
+            place_id: replacementPlace.id,
+            place: replacementPlace,
+            notes: reasonNote || d.notes,
+          }
+        : d
+    );
+    onUpdateDestinations(updated);
+  };
+
+  const handleUndoAutoSwap = () => {
+    if (!lastAutoSwap) return;
+    const byDestId = new Map(lastAutoSwap.items.map((item) => [item.destId, item]));
+    lastAutoSwap.items.forEach((item) => {
+      revertedDestIdsRef.current.add(item.destId);
+    });
+
+    const restored = destinations.map((d) => {
+      const orig = byDestId.get(d.id);
+      if (!orig) return d;
+      return {
+        ...d,
+        place_id: orig.originalPlace.id,
+        place: orig.originalPlace,
+        notes: orig.originalNotes ?? null,
+      };
+    });
+
+    setLastAutoSwap(null);
+    onUpdateDestinations(restored);
+  };
+
+  const handleSwapAllRainyStops = () => {
+    const usedIds = new Set(destinations.map((d) => d.place_id));
+    const swapItems: AutoSwapBatch["items"] = [];
+    const replacementByDestId = new Map<
+      string,
+      { place: PlaceRecord; note: string }
+    >();
+
+    for (const dest of currentDayDestinations) {
+      if (dest.is_visited || !dest.place) continue;
+      const forecast = weatherByPlaceId[dest.place.id];
+      if (!forecast?.shouldTriggerPlanB) continue;
+
+      const candidates = findRainSafePlanBAlternatives(
+        dest.place,
+        allAvailablePlaces,
+        Array.from(usedIds),
+        40,
+        1
+      );
+      const best = candidates[0];
+      if (!best) continue;
+
+      usedIds.add(best.place.id);
+      const note = `Plan-B swap for ${dest.place.name} (${forecast.conditionLabel})`;
+      replacementByDestId.set(dest.id, { place: best.place, note });
+      swapItems.push({
+        destId: dest.id,
+        originalPlace: dest.place,
+        originalNotes: dest.notes,
+        replacementPlace: best.place,
+        advisory: forecast.advisory,
+      });
+    }
+
+    if (swapItems.length === 0) return;
+    const updated = destinations.map((d) => {
+      const next = replacementByDestId.get(d.id);
+      if (!next) return d;
+      return {
+        ...d,
+        place_id: next.place.id,
+        place: next.place,
+        notes: next.note,
+      };
+    });
+    setLastAutoSwap({ day: activeDay, date: effectiveDate, items: swapItems });
+    onUpdateDestinations(updated);
+  };
+
+  useEffect(() => {
+    const dayPlaces = currentDayDestinations
+      .map((d) => d.place)
+      .filter((p): p is PlaceRecord => Boolean(p));
+
+    if (dayPlaces.length === 0) return;
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      setWeatherLoading(true);
+      setWeatherError(null);
+
+      fetchWeatherForStops({
+        places: dayPlaces,
+        date: effectiveDate,
+        signal: controller.signal,
+      })
+        .then((forecastMap) => {
+          if (controller.signal.aborted) return;
+
+          const record: Record<string, PlaceWeatherForecast> = {};
+          forecastMap.forEach((value, key) => {
+            record[key] = value;
+          });
+          setWeatherByPlaceId(record);
+
+          const {
+            destinations: latestDests,
+            allAvailablePlaces: catalog,
+            onUpdateDestinations: saveUpdated,
+            autoSwapEnabled: shouldAutoSwap,
+            tripId: currentTripId,
+          } = latestPropsRef.current;
+
+          const prefs = getNotificationPreferences();
+          const dayDests = latestDests
+            .filter((d) => dayOf(d) === activeDay)
+            .sort((a, b) => a.order_index - b.order_index);
+
+          if (prefs.weatherAlerts) {
+            for (const dest of dayDests) {
+              if (!dest.place) continue;
+              const f = forecastMap.get(dest.place.id);
+              if (!f?.shouldTriggerPlanB) continue;
+
+              const alertKey = `weather_alert_sent:${currentTripId || "trip"}:${activeDay}:${dest.place.id}:${effectiveDate}`;
+              if (
+                typeof window !== "undefined" &&
+                !window.sessionStorage.getItem(alertKey)
+              ) {
+                window.sessionStorage.setItem(alertKey, "1");
+                void createInAppNotification({
+                  user_id: "",
+                  trip_id: currentTripId || null,
+                  type: "weather_alert",
+                  title: `Rain & Monsoon Alert: ${dest.place.name} (Day ${activeDay})`,
+                  message: `${f.monsoonLabel} — ${f.advisory}`,
+                  data: {
+                    day: activeDay,
+                    date: effectiveDate,
+                    placeId: dest.place.id,
+                    riskLevel: f.riskLevel,
+                  },
+                  is_read: false,
+                });
+              }
+            }
+          }
+
+          if (shouldAutoSwap) {
+            const usedIds = new Set(latestDests.map((d) => d.place_id));
+            const swapItems: AutoSwapBatch["items"] = [];
+            const replacements = new Map<
+              string,
+              { place: PlaceRecord; note: string }
+            >();
+
+            for (const dest of dayDests) {
+              if (dest.is_visited || !dest.place) continue;
+              if (revertedDestIdsRef.current.has(dest.id)) continue;
+
+              const f = forecastMap.get(dest.place.id);
+              if (!f?.shouldTriggerPlanB) continue;
+
+              const swapKey = `${dest.id}:${effectiveDate}`;
+              if (autoSwappedKeysRef.current.has(swapKey)) continue;
+
+              const candidates = findRainSafePlanBAlternatives(
+                dest.place,
+                catalog,
+                Array.from(usedIds),
+                40,
+                1
+              );
+              const best = candidates[0];
+              if (!best) continue;
+
+              autoSwappedKeysRef.current.add(swapKey);
+              usedIds.add(best.place.id);
+
+              const note = `Auto Plan-B swap from ${dest.place.name} (${f.conditionLabel})`;
+              replacements.set(dest.id, { place: best.place, note });
+              swapItems.push({
+                destId: dest.id,
+                originalPlace: dest.place,
+                originalNotes: dest.notes,
+                replacementPlace: best.place,
+                advisory: f.advisory,
+              });
+            }
+
+            if (swapItems.length > 0) {
+              const updated = latestDests.map((d) => {
+                const rep = replacements.get(d.id);
+                if (!rep) return d;
+                return {
+                  ...d,
+                  place_id: rep.place.id,
+                  place: rep.place,
+                  notes: rep.note,
+                };
+              });
+              setLastAutoSwap({
+                day: activeDay,
+                date: effectiveDate,
+                items: swapItems,
+              });
+              saveUpdated(updated);
+            }
+          }
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) {
+            setWeatherError("Live weather forecast is temporarily unavailable.");
+          }
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setWeatherLoading(false);
+        });
+    }, 150);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeDay, effectiveDate, currentDayStopsKey, autoSwapEnabled]);
 
   const activeStats = dayStats.get(activeDay) ?? { count: 0, visited: 0 };
 
@@ -212,7 +524,7 @@ export default function ItineraryDayView({
       <section aria-labelledby="itinerary-days-title">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <h3 id="itinerary-days-title" className="text-lg font-bold text-[#16181d]">
-            {totalDays} day{totalDays !== 1 ? "s" : ""}
+            {totalDays} Day{totalDays !== 1 ? "s" : ""}
           </h3>
 
           {onChangeDuration && (
@@ -224,7 +536,7 @@ export default function ItineraryDayView({
                 className={BTN_SECONDARY}
               >
                 <Plus className="w-5 h-5" />
-                Add a day
+                Add a Day
               </button>
               <button
                 type="button"
@@ -233,7 +545,7 @@ export default function ItineraryDayView({
                 className={BTN_SECONDARY}
               >
                 <Minus className="w-5 h-5" />
-                Remove day {totalDays}
+                Remove Day {totalDays}
               </button>
             </div>
           )}
@@ -250,10 +562,10 @@ export default function ItineraryDayView({
             </p>
             <div className="flex gap-3">
               <button type="button" onClick={() => setConfirmRemoveDay(false)} className={BTN_SECONDARY}>
-                Keep day
+                Keep Day
               </button>
               <button type="button" onClick={removeLastDay} className={BTN_PRIMARY}>
-                Remove day
+                Remove Day
               </button>
             </div>
           </div>
@@ -275,7 +587,10 @@ export default function ItineraryDayView({
                 type="button"
                 role="tab"
                 aria-selected={isActive}
-                onClick={() => setSelectedDay(day)}
+                onClick={() => {
+                  setSelectedDay(day);
+                  setForecastDateOverride(null);
+                }}
                 className={`text-left rounded-xl border bg-white p-4 transition-colors ${
                   isActive
                     ? "border-[#a77a2f] shadow-[inset_4px_0_0_#a77a2f]"
@@ -319,6 +634,294 @@ export default function ItineraryDayView({
           </p>
         </div>
 
+        {/* Weather stays separate from the place cards and never swaps stops by default. */}
+        {currentDayDestinations.length > 0 && (() => {
+          const dayForecasts = currentDayDestinations
+            .map((d) => (d.place ? weatherByPlaceId[d.place.id] : undefined))
+            .filter((f): f is PlaceWeatherForecast => Boolean(f));
+          const riskyCount = dayForecasts.filter((f) => f.shouldTriggerPlanB).length;
+          const primaryForecast = dayForecasts[0];
+          const primaryScene = sceneFor(primaryForecast);
+          const primaryTemps = primaryForecast ? temps(primaryForecast) : null;
+          const dayAutoSwap =
+            lastAutoSwap &&
+            lastAutoSwap.day === activeDay &&
+            lastAutoSwap.date === effectiveDate
+              ? lastAutoSwap
+              : null;
+
+          return (
+            <div className="mb-5 space-y-3">
+              <div
+                className={`rounded-xl border p-4 ${
+                  riskyCount > 0
+                    ? "border-bg-amber-50/70"
+                    : " bg-white"
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-start gap-3">
+                    <div
+                      className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg"
+                      style={{ background: SKY[primaryScene] }}
+                    >
+                      <WeatherScene scene={primaryScene} size={56} />
+                    </div>
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-2xl font-bold text-[#16181d]">
+                          Weather Forecast
+                        </span>
+                        {primaryForecast && (
+                          <span className="rounded-full border border-[#e3e6ea] bg-white px-2.5 py-0.5 text-sm font-bold text-[#16181d]">
+                            {primaryForecast.monsoonLabel}
+                          </span>
+                        )}
+                        {primaryForecast && (
+                          <span className="text-sm text-[#5b616b]">
+                            {primaryForecast.source === "open_meteo_live"
+                              ? "Live 16-day forecast"
+                              : "Seasonal Monsoon Model"}
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1 text-sm text-[#5b616b]">
+                        {weatherLoading
+                          ? `Checking regional weather for ${effectiveDate}…`
+                          : weatherError
+                          ? weatherError
+                          : riskyCount > 0
+                          ? `${riskyCount} stop${
+                              riskyCount > 1 ? "s" : ""
+                            } flagged for high rain/monsoon risk on ${effectiveDate}.`
+                          : primaryForecast
+                          ? `${primaryForecast.conditionLabel}${
+                              primaryTemps ? ` · ${primaryTemps}` : ""
+                            }${
+                              primaryForecast.precipitationProbability !== null
+                                ? ` · ${primaryForecast.precipitationProbability}% rain chance`
+                                : ""
+                            }`
+                          : `Forecast date: ${effectiveDate}`}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setWeatherExpanded((expanded) => !expanded)}
+                    aria-expanded={weatherExpanded}
+                    className={BTN_SECONDARY}
+                  >
+                    {weatherExpanded ? "Hide Forecast" : "View Forecast"}
+                    {weatherExpanded ? (
+                      <ChevronUp className="h-4 w-4" />
+                    ) : (
+                      <ChevronDown className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
+
+                {weatherExpanded && (
+                  <div className="mt-4 space-y-4 border-t border-[#e3e6ea] pt-4">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="inline-flex items-center gap-2 rounded-lg border border-[#d3d7dd] bg-white px-3 py-1.5 text-xs font-bold text-[#16181d]">
+                        <span>Forecast Date</span>
+                        <input
+                          type="date"
+                          value={effectiveDate}
+                          onChange={(e) =>
+                            setForecastDateOverride(e.target.value || null)
+                          }
+                          className="bg-transparent text-sm font-bold text-[#16181d] focus:outline-none"
+                        />
+                      </label>
+
+                      <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#d3d7dd] bg-white px-3 py-1.5 text-sm font-bold text-[#16181d]">
+                        <input
+                          type="checkbox"
+                          checked={autoSwapEnabled}
+                          onChange={(e) => setAutoSwapEnabled(e.target.checked)}
+                          className="rounded accent-[#a77a2f]"
+                        />
+                        <span>Automatically Swap High-Risk Stops</span>
+                      </label>
+
+                      {riskyCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={handleSwapAllRainyStops}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-[#252A34] px-3 py-1.5 text-sm font-bold text-white hover:bg-[#8f6824] transition-colors"
+                        >
+                          <RefreshCw className="h-3.5 w-3.5" />
+                          Swap All Rainy Stops
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      {currentDayDestinations.map((dest) => {
+                        const place = dest.place;
+                        if (!place) return null;
+                        const weather = weatherByPlaceId[place.id];
+                        const scene = sceneFor(weather);
+                        const temperatureRange = weather ? temps(weather) : null;
+                        const planBList =
+                          weather &&
+                          (weather.riskLevel === "moderate" ||
+                            weather.riskLevel === "high" ||
+                            weather.riskLevel === "severe")
+                            ? findRainSafePlanBAlternatives(
+                                place,
+                                allAvailablePlaces,
+                                destinations.map((d) => d.place_id),
+                                40,
+                                2
+                              )
+                            : [];
+
+                        return (
+                          <div
+                            key={dest.id}
+                            className="rounded-lg border border-[#e3e6ea] bg-white p-3.5"
+                          >
+                            <div className="flex items-center gap-3">
+                              <div
+                                className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg"
+                                style={{ background: SKY[scene] }}
+                              >
+                                <WeatherScene scene={scene} size={48} />
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate text-sm font-bold text-[#16181d]">
+                                  {place.name}
+                                </p>
+                                <p className="mt-1 text-sm text-[#5b616b]">
+                                  {weatherLoading && !weather
+                                    ? "Loading forecast…"
+                                    : weatherError && !weather
+                                    ? weatherError
+                                    : weather
+                                    ? `${weather.conditionLabel}${
+                                        temperatureRange
+                                          ? ` · ${temperatureRange}`
+                                          : ""
+                                      }${
+                                        weather.precipitationMm !== null
+                                          ? ` · ${weather.precipitationMm} mm rain`
+                                          : ""
+                                      }${
+                                        weather.precipitationProbability !== null
+                                          ? ` (${weather.precipitationProbability}%)`
+                                          : ""
+                                      }`
+                                    : "Forecast unavailable for this place."}
+                                </p>
+                              </div>
+                              {weather && (
+                                <span
+                                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold ${
+                           weather.riskLevel === "severe" ||
+                           weather.riskLevel === "high"
+                           ? "border-[#C8AAA0] bg-[#F1E7E2] text-[#754638]"
+                          : weather.riskLevel === "moderate"
+                          ? "border-[#C9B99A] bg-[#F2EDE2] text-[#705B35]"
+                          : "border-[#B8C6B2] bg-[#E9EEE6] text-[#496044]"
+                           }`}
+                                >
+                                  {weather.riskLevel === "high" ||
+                                  weather.riskLevel === "severe" ? (
+                                    <AlertTriangle className="h-3.5 w-3.5" />
+                                  ) : (
+                                    <CloudSun className="h-3.5 w-3.5" />
+                                  )}
+                                  {weather.riskLevel.toUpperCase()} RAIN RISK
+                                </span>
+                              )}
+                            </div>
+                            {weather && planBList.length > 0 && (
+                              <div
+                                className={`mt-3 rounded-lg border p-3 ${
+                                  weather.shouldTriggerPlanB
+                                    ? "border-rose-200 bg-rose-50/60"
+                                    : "border-amber-200 bg-amber-50/60"
+                                }`}
+                              >
+                                <p className="text-xs font-bold text-[#16181d]">
+                                  {weather.advisory}
+                                </p>
+                                <div className="mt-2 space-y-2">
+                                  {planBList.map((alt) => (
+                                    <div
+                                      key={alt.place.id}
+                                      className="flex items-center justify-between gap-2 rounded-lg border border-[#e3e6ea] bg-white p-2"
+                                    >
+                                      <div className="min-w-0">
+                                        <p className="truncate text-sm font-bold text-[#16181d]">
+                                          {alt.place.name}
+                                        </p>
+                                        <p className="truncate text-[15px] text-[#5b616b]">
+                                          {alt.reason}
+                                        </p>
+                                      </div>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          handleSwapDestination(
+                                            dest.id,
+                                            alt.place,
+                                            `Plan-B swap from ${place.name} (${weather.conditionLabel})`
+                                          )
+                                        }
+                                        className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-[#252A34] px-2.5 py-1.5 text-sm font-bold text-white hover:bg-[#252A34] transition-colors"
+                                      >
+                                        <RefreshCw className="h-3.5 w-3.5" />
+                                        Swap
+                                      </button>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {weatherExpanded && dayAutoSwap && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-950">
+                  <div className="flex items-start gap-2.5">
+                    <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
+                    <div>
+                      <p className="font-bold">
+                        Plan-B weather swap applied for Day {activeDay} ({dayAutoSwap.date})
+                      </p>
+                      <p className="text-sm text-emerald-900 mt-0.5">
+                        {dayAutoSwap.items
+                          .map(
+                            (i) =>
+                              `Replaced "${i.originalPlace.name}" with rain-safer "${i.replacementPlace.name}"`
+                          )
+                          .join(" · ")}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleUndoAutoSwap}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-700/30 bg-white px-3 py-1.5 text-xs font-bold text-emerald-900 hover:bg-emerald-100 transition-colors"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    Undo Swap
+                  </button>
+                </div>
+              )}
+            </div>
+          );
+        })()}
+
         {currentDayDestinations.length === 0 ? (
           <div className={`${CARD} border-dashed p-10 text-center`}>
             <Calendar className="w-10 h-10 mx-auto text-[#c4c9d0] mb-3" />
@@ -341,7 +944,6 @@ export default function ItineraryDayView({
               const alternatives = showAlternatives
                 ? findNearbyAlternatives(place, allAvailablePlaces, 30, 2)
                 : [];
-
               return (
                 <div
                   key={dest.id}
@@ -398,6 +1000,7 @@ export default function ItineraryDayView({
                           )}
                           {place.entrance_fee && <span>Fee: {place.entrance_fee}</span>}
                         </div>
+
                       </div>
                     </div>
 
@@ -441,7 +1044,7 @@ export default function ItineraryDayView({
                         htmlFor={`slot-${dest.id}`}
                         className="block text-sm font-bold text-[#16181d] mb-2"
                       >
-                        Time slot
+                        Time Slot
                       </label>
                       <select
                         id={`slot-${dest.id}`}
@@ -521,7 +1124,7 @@ export default function ItineraryDayView({
                       </p>
                       {alternatives.length === 0 ? (
                         <p className="text-sm text-[#5b616b]">
-                          No alternative destinations within 30 km.
+                          No Alternative Destinations within 30 km.
                         </p>
                       ) : (
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -541,7 +1144,7 @@ export default function ItineraryDayView({
                               <button
                                 type="button"
                                 onClick={() => onAddDestination(alt, activeDay)}
-                                className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-[#a77a2f] px-3 py-2 text-sm font-bold text-white hover:bg-[#8f6824] transition-colors"
+                                className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-[#252A34] px-3 py-2 text-sm font-bold text-white hover:bg-[#8f6824] transition-colors"
                               >
                                 <Plus className="w-4 h-4" />
                                 Day {activeDay}
@@ -556,18 +1159,62 @@ export default function ItineraryDayView({
               );
             })}
 
-            <NearbyHotelsSuggestions
-              places={currentDayDestinations
-                .map((d) => d.place)
-                .filter((p): p is PlaceRecord => Boolean(p))}
-              tier={accommodationTier}
-              checkin={computeTripDayDateRange(startDate, activeDay).checkin}
-              checkout={computeTripDayDateRange(startDate, activeDay).checkout}
-              travelers={travelerCount}
-              title={`Suggested Hotels Near Day ${activeDay} Stops`}
-              subtitle="Stays near your selected Day stops via Google Places & Booking.com."
-              variant="full"
-            />
+            <section className="rounded-xl border border-[#e3e6ea] bg-white p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div
+                    className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-lg"
+                    style={{
+                      background: "linear-gradient(135deg,#42795d,#8fb3cf)",
+                    }}
+                  >
+                    <BedDouble className="hotel-logo-icon h-6 w-6 text-white" />
+                  </div>
+                  <div>
+                    <h4 className="text-xl font-bold text-[#16181d]">
+                      Suggested Hotels Near Day {activeDay} Stops
+                    </h4>
+                    <p className="mt-1 text-sm text-[#5b616b]">
+                      Stays near your selected stops.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setHotelsExpanded((expanded) => !expanded)}
+                  aria-expanded={hotelsExpanded}
+                  aria-controls="itinerary-day-hotels"
+                  className={BTN_SECONDARY}
+                >
+                  {hotelsExpanded ? "Hide hotels" : "View hotels"}
+                  {hotelsExpanded ? (
+                    <ChevronUp className="h-4 w-4" />
+                  ) : (
+                    <ChevronDown className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
+              <div
+                id="itinerary-day-hotels"
+                hidden={!hotelsExpanded}
+                className="mt-4 border-t border-[#e3e6ea] pt-4"
+              >
+                {hotelsExpanded && (
+                  <NearbyHotelsSuggestions
+                    places={currentDayDestinations
+                      .map((d) => d.place)
+                      .filter((p): p is PlaceRecord => Boolean(p))}
+                    tier={accommodationTier}
+                    checkin={computeTripDayDateRange(startDate, activeDay).checkin}
+                    checkout={computeTripDayDateRange(startDate, activeDay).checkout}
+                    travelers={travelerCount}
+                    title={`Suggested Hotels Near Day ${activeDay} Stops`}
+                    subtitle="Stays near your selected Day stops via Google Places & Booking.com."
+                    variant="full"
+                  />
+                )}
+              </div>
+            </section>
           </div>
         )}
       </section>

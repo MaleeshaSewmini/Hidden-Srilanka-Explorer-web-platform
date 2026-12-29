@@ -86,9 +86,16 @@ const SPINNER =
      components to the new neutral palette, until you edit those files directly.
 */
 const GLOBAL_CSS = String.raw`
-.tp-root, .tp-root * { font-family: Roboto; }
-.tp-root :focus-visible { outline: 3px solid #2fa783; outline-offset: 2px; }
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap');
 
+.tp-root, .tp-root * {
+  font-family: 'Roboto', sans-serif !important;
+}
+
+.tp-root :focus-visible {
+  outline: 3px solid #2fa783;
+  outline-offset: 2px;
+}
 .tp-root .text-xs   { font-size: 16px; line-height: 20px; }
 .tp-root .text-sm   { font-size: 16px; line-height: 24px; }
 .tp-root .text-base { font-size: 18px; line-height: 28px; }
@@ -293,8 +300,8 @@ function TripEditModal({
 
   const errors = useMemo(() => {
     const e: Record<string, string> = {};
-    if (!title.trim()) e.title = "Enter a trip name.";
-    if (!startName.trim()) e.startName = "Enter where the trip starts.";
+    if (!title.trim()) e.title = "Enter a trip Name.";
+    if (!startName.trim()) e.startName = "Enter where the trip Starts.";
     if (!Number.isInteger(daysNum) || daysNum < 1 || daysNum > 60)
       e.days = "Enter a whole number of days from 1 to 60.";
     if (!Number.isInteger(travellersNum) || travellersNum < 1 || travellersNum > 50)
@@ -369,7 +376,7 @@ function TripEditModal({
               Edit trip
             </h3>
             <p className="text-base text-[#5b616b] mt-1">
-              Change the details below, then save.
+              Change the Details below, then save.
             </p>
           </div>
           <button
@@ -394,7 +401,7 @@ function TripEditModal({
         >
           <div>
             <label htmlFor="trip-title" className={EDIT_LABEL}>
-              Trip name
+              Trip Name
             </label>
             <input
               id="trip-title"
@@ -409,7 +416,7 @@ function TripEditModal({
 
           <div>
             <label htmlFor="trip-start" className={EDIT_LABEL}>
-              Starting point name
+              Starting Point Name
             </label>
             <input
               id="trip-start"
@@ -463,7 +470,7 @@ function TripEditModal({
             <div className="flex items-start gap-3 bg-white border border-[#e3e6ea] border-l-4 border-l-[#a77a2f] rounded-lg px-4 py-3 text-sm text-[#16181d]">
               <AlertTriangle className="w-5 h-5 text-[#a77a2f] shrink-0 mt-0.5" />
               <span>
-                {movedStops} stop{movedStops !== 1 ? "s" : ""} planned after day {daysNum} will
+                {movedStops} stop{movedStops !== 1 ? "s" : ""} Planned After Day {daysNum} will
                 move to day {daysNum}.
               </span>
             </div>
@@ -472,7 +479,7 @@ function TripEditModal({
           <div className="grid grid-cols-1 sm:grid-cols-[1fr_140px] gap-5">
             <div>
               <label htmlFor="trip-budget" className={EDIT_LABEL}>
-                Total budget
+                Total Budget
               </label>
               <input
                 id="trip-budget"
@@ -1020,7 +1027,7 @@ export default function TripPlannerView() {
         {/* ───────────── Sidebar ───────────── */}
         <aside className="flex flex-col gap-6 mb-8 lg:mb-0 lg:sticky lg:top-6 lg:self-start">
           <div className="order-1">
-            <h1 className="text-4xl font-Roboto tracking-tight">Trip Planner</h1>
+            <h1 className="text-4xl tracking-tight">Trip Planner</h1>
             <button
               onClick={() => setShowWizard(true)}
               className={`${BTN_PRIMARY} w-full mt-4`}
@@ -1434,6 +1441,7 @@ export default function TripPlannerView() {
 
                   <ItineraryDayView
                     key={activeTrip.id}
+                    tripId={activeTrip.id}
                     destinations={activeTrip.destinations ?? []}
                     allAvailablePlaces={allPlaces}
                     durationDays={

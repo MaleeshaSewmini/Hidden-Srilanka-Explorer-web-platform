@@ -24,13 +24,16 @@ export default function Preloader() {
 
   return (
     <div
-      role="status"
-      aria-label="Loading Hidden Lanka Explorer"
-      className={`fixed inset-0 z-[100] flex items-center justify-center bg-white transition-opacity duration-1000 motion-reduce:transition-none ${
-        fading ? "pointer-events-none opacity-0" : "opacity-100"
-      }`}
-      style={{ fontFamily: "Roboto", fontSize: 20 }}
-    >
+     role="status"
+aria-label="Loading Hidden Lanka Explorer"
+className={`fixed inset-0 z-[100] flex items-center justify-center bg-white transition-opacity duration-1000 motion-reduce:transition-none ${
+  fading ? "pointer-events-none opacity-0" : "opacity-100"
+}`}
+style={{
+  fontFamily: "Arial, Helvetica, sans-serif",
+  fontSize: 25
+}}
+>
       <style>{`
         @keyframes hl-splash {
           0%   { opacity: 0; transform: translateY(28px) scale(0.4); filter: blur(8px); }

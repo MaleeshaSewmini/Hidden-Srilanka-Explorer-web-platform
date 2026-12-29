@@ -1,5 +1,6 @@
 @import "tailwindcss";
 
+
 :root {
   --forest: #42795d;
   --forest-light: #123b26;
@@ -65,6 +66,9 @@ img {
   margin-inline: auto;
  
 }
+
+
+
 
 @media (min-width: 640px) {
   .container-main {
@@ -366,5 +370,86 @@ html.a11y-pause-motion *::after {
 
   .legal-lead {
     font-size: 16px;
+  }
+}
+
+.wx-spin {
+  transform-origin: 32px 32px;
+  animation: wxSpin 14s linear infinite;
+}
+
+.wx-float {
+  animation: wxFloat 4s ease-in-out infinite;
+}
+
+.wx-drop {
+  animation: wxDrop 0.9s linear infinite;
+}
+
+.wx-flash {
+  animation: wxFlash 2.8s infinite;
+}
+
+@keyframes wxSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes wxFloat {
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes wxDrop {
+  0% {
+    transform: translateY(-3px);
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+}
+
+@keyframes wxFlash {
+  0%,
+  55%,
+  65%,
+  100% {
+    opacity: 1;
+  }
+  60%,
+  70% {
+    opacity: 0.15;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wx-spin,
+  .wx-float,
+  .wx-drop,
+  .wx-flash {
+    animation: none;
+  }
+}
+
+.hotel-logo-icon {
+  animation: hotelFloat 3s ease-in-out infinite;
+}
+
+@keyframes hotelFloat {
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hotel-logo-icon {
+    animation: none;
   }
 }
