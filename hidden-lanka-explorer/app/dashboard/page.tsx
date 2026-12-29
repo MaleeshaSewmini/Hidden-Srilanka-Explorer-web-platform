@@ -192,6 +192,140 @@ function getErrorMessage(error: unknown) {
   return "An unexpected error occurred.";
 }
 
+type PossiblePlaceDuplicate = {
+  first: PlaceRecord;
+  second: PlaceRecord;
+  nameSimilarity: number;
+  distanceMeters: number | null;
+  sameCategory: boolean;
+  sameDistrict: boolean;
+  score: number;
+};
+
+function normalizePlaceValue(value?: string | null) {
+  return (value ?? "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase()
+    .replace(/[^\w\s\u0080-\uFFFF]/g, " ")
+    .replace(/[\u2000-\u206f\u2e00-\u2e7f\u3000-\u303f]/g, " ")
+    .trim();
+}
+
+function getNameSimilarity(firstName?: string | null, secondName?: string | null) {
+  const first = Array.from(normalizePlaceValue(firstName));
+  const second = Array.from(normalizePlaceValue(secondName));
+  if (first.length === 0 || second.length === 0) return 0;
+
+  let previousRow = Array.from({ length: second.length + 1 }, (_, index) => index);
+  for (let firstIndex = 1; firstIndex <= first.length; firstIndex += 1) {
+    let previousDiagonal = previousRow[0];
+    previousRow[0] = firstIndex;
+
+    for (let secondIndex = 1; secondIndex <= second.length; secondIndex += 1) {
+      const previousCell = previousRow[secondIndex];
+      previousRow[secondIndex] = Math.min(
+        previousRow[secondIndex] + 1,
+        previousRow[secondIndex - 1] + 1,
+        previousDiagonal + (first[firstIndex - 1] === second[secondIndex - 1] ? 0 : 1)
+      );
+      previousDiagonal = previousCell;
+    }
+  }
+
+  const editSimilarity =
+    1 - previousRow[second.length] / Math.max(first.length, second.length);
+  const firstWords = new Set(normalizePlaceValue(firstName).split(" ").filter(Boolean));
+  const secondWords = new Set(normalizePlaceValue(secondName).split(" ").filter(Boolean));
+  const sharedWords = [...firstWords].filter((word) => secondWords.has(word)).length;
+  const allWords = new Set([...firstWords, ...secondWords]).size;
+  const wordSimilarity = allWords > 0 ? sharedWords / allWords : 0;
+
+  return Math.max(editSimilarity, wordSimilarity);
+}
+
+function getPlaceDistanceMeters(first: PlaceRecord, second: PlaceRecord) {
+  if (
+    typeof first.latitude !== "number" ||
+    typeof first.longitude !== "number" ||
+    typeof second.latitude !== "number" ||
+    typeof second.longitude !== "number" ||
+    !Number.isFinite(first.latitude) ||
+    !Number.isFinite(first.longitude) ||
+    !Number.isFinite(second.latitude) ||
+    !Number.isFinite(second.longitude)
+  ) {
+    return null;
+  }
+
+  const radians = (degrees: number) => (degrees * Math.PI) / 180;
+  const latitudeDifference = radians(second.latitude - first.latitude);
+  const longitudeDifference = radians(second.longitude - first.longitude);
+  const haversine =
+    Math.sin(latitudeDifference / 2) ** 2 +
+    Math.cos(radians(first.latitude)) *
+      Math.cos(radians(second.latitude)) *
+      Math.sin(longitudeDifference / 2) ** 2;
+
+  return 6_371_000 * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine));
+}
+
+function findPossiblePlaceDuplicates(
+  places: PlaceRecord[],
+  radiusMeters: number
+): PossiblePlaceDuplicate[] {
+  const matches: PossiblePlaceDuplicate[] = [];
+  const pendingPlaces = places.filter(
+    (place) => (place.status ?? "pending").toLowerCase() === "pending"
+  );
+
+  for (const first of pendingPlaces) {
+    for (const second of places) {
+      const secondIsPending = (second.status ?? "pending").toLowerCase() === "pending";
+      if (first.id === second.id || (secondIsPending && first.id > second.id)) continue;
+
+      const nameSimilarity = getNameSimilarity(first.name, second.name);
+      const distanceMeters = getPlaceDistanceMeters(first, second);
+      const nearby = distanceMeters !== null && distanceMeters <= radiusMeters;
+      const firstCategory = normalizePlaceValue(first.category || first.category_id);
+      const secondCategory = normalizePlaceValue(second.category || second.category_id);
+      const sameCategory =
+        firstCategory.length > 0 &&
+        secondCategory.length > 0 &&
+        firstCategory === secondCategory;
+      const firstDistrict = normalizePlaceValue(first.district);
+      const secondDistrict = normalizePlaceValue(second.district);
+      const sameDistrict =
+        firstDistrict.length > 0 &&
+        secondDistrict.length > 0 &&
+        firstDistrict === secondDistrict;
+
+      const likelyNameMatch =
+        nameSimilarity >= 0.78 &&
+        (nearby || sameCategory || sameDistrict || distanceMeters === null);
+      const nearbyContextMatch =
+        nearby && (sameCategory || sameDistrict || nameSimilarity >= 0.4);
+      if (!likelyNameMatch && !nearbyContextMatch) continue;
+
+      matches.push({
+        first,
+        second,
+        nameSimilarity,
+        distanceMeters,
+        sameCategory,
+        sameDistrict,
+        score:
+          nameSimilarity * 0.5 +
+          (nearby ? 0.35 : 0) +
+          (sameCategory ? 0.08 : 0) +
+          (sameDistrict ? 0.07 : 0),
+      });
+    }
+  }
+
+  return matches.sort((first, second) => second.score - first.score);
+}
+
 export default function AdminDashboardPage() {
   const [places, setPlaces] = useState<PlaceRecord[]>([]);
   const [submitters, setSubmitters] = useState<Record<string, SubmitterProfile>>({});
@@ -215,6 +349,7 @@ export default function AdminDashboardPage() {
   const [selectedMessageId, setSelectedMessageId] = useState<string | null>(null);
   const [messageFilter, setMessageFilter] = useState<MessageFilter>("all");
   const [duplicateRadiusMeters, setDuplicateRadiusMeters] = useState(100);
+  const [duplicateScanRadiusMeters, setDuplicateScanRadiusMeters] = useState(100);
   const [verificationSummary, setVerificationSummary] =
     useState<VerificationSummary | null>(null);
 
@@ -254,6 +389,11 @@ export default function AdminDashboardPage() {
       return matchesTab && matchesSearch;
     });
   }, [places, activeTab, searchTerm]);
+
+  const possibleDuplicates = useMemo(
+    () => findPossiblePlaceDuplicates(places, duplicateScanRadiusMeters),
+    [places, duplicateScanRadiusMeters]
+  );
 
   const analytics = useMemo(() => {
     const now = new Date();
@@ -951,6 +1091,128 @@ export default function AdminDashboardPage() {
               )}
             </div>
           </div>
+        </section>
+
+        {/* Possible duplicate submissions */}
+        <section className="mt-6 rounded-2xl border border-[#e6ebe7] bg-white p-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-lg font-semibold text-[black]">
+                  Possible Duplicate Submissions
+                </h3>
+                <span className="rounded-full bg-[#252A34] px-2.5 py-0.5 text-sm font-bold text-[white]">
+                  {possibleDuplicates.length} to review
+                </span>
+              </div>
+              <p className="mt-1 text-base text-[black]">
+                Pending places are compared with other submissions by name similarity,
+                distance, category, and district. Matches are suggestions for admin review,
+                not automatic decisions.
+              </p>
+            </div>
+            <label className="flex shrink-0 items-center gap-2 text-sm font-medium text-[#4a5a52]">
+              <span>Nearby Radius</span>
+              <select
+                value={duplicateScanRadiusMeters}
+                onChange={(event) => setDuplicateScanRadiusMeters(Number(event.target.value))}
+                className="rounded-lg border border-[#d6ded8] bg-white px-2.5 py-1.5 text-sm font-semibold text-[#14382a] focus:border-[#1e5a41] focus:outline-none"
+              >
+                {[50, 100, 250, 500, 1000].map((radius) => (
+                  <option key={radius} value={radius}>
+                    {radius} m
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          {loading ? (
+            <p className="mt-4 text-sm text-[#6b7a72]">
+              Checking submitted places for possible duplicates…
+            </p>
+          ) : possibleDuplicates.length === 0 ? (
+            <p className="mt-4 rounded-xl bg-[#f6f8f6] px-4 py-3 text-sm text-[#6b7a72]">
+              No likely duplicates found using the current location radius and matching signals.
+            </p>
+          ) : (
+            <div className="mt-4 space-y-3">
+              {possibleDuplicates.slice(0, 20).map((match) => {
+                const distanceLabel =
+                  match.distanceMeters === null
+                    ? "Coordinates unavailable"
+                    : match.distanceMeters < 1000
+                      ? `${Math.round(match.distanceMeters)} m apart`
+                      : `${(match.distanceMeters / 1000).toFixed(1)} km apart`;
+
+                return (
+                  <article
+                    key={`${match.first.id}:${match.second.id}`}
+                    className="rounded-xl border border-[#e6ebe7] bg-[#fafbfa] p-4"
+                  >
+                    <div className="mb-3 flex flex-wrap items-center gap-2">
+                      <span className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-[#31433b]">
+                        Name similarity: {Math.round(match.nameSimilarity * 100)}%
+                      </span>
+                      <span className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-[#31433b]">
+                        {distanceLabel}
+                      </span>
+                      <span
+                        className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                          match.sameCategory
+                            ? "bg-[#e3eee7] text-[#1e5a41]"
+                            : "bg-white text-[#6b7a72]"
+                        }`}
+                      >
+                        {match.sameCategory ? "Same category" : "Different category"}
+                      </span>
+                      <span
+                        className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                          match.sameDistrict
+                            ? "bg-[#e3eee7] text-[#1e5a41]"
+                            : "bg-white text-[#6b7a72]"
+                        }`}
+                      >
+                        {match.sameDistrict ? "Same district" : "Different district"}
+                      </span>
+                    </div>
+
+                    <div className="grid gap-3 md:grid-cols-2">
+                      {[match.first, match.second].map((place) => (
+                        <div
+                          key={place.id}
+                          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#e6ebe7] bg-white p-3"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-[#14382a]">
+                              {place.name || "Untitled place"}
+                            </p>
+                            <p className="mt-1 text-xs text-[#6b7a72]">
+                              {place.district || "Unknown district"} ·{" "}
+                              {place.category || place.category_id || "Category not set"}
+                            </p>
+                            <div className="mt-2">{renderTableStatus(place)}</div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => openReview(place)}
+                            className="shrink-0 rounded-lg border border-[#d6ded8] px-3 py-1.5 text-xs font-semibold text-[#1e5a41] transition hover:bg-[#eef3ef]"
+                          >
+                            Review place
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </article>
+                );
+              })}
+              {possibleDuplicates.length > 20 && (
+                <p className="text-center text-xs text-[#6b7a72]">
+                  Showing the 20 strongest matches of {possibleDuplicates.length}.
+                </p>
+              )}
+            </div>
+          )}
         </section>
 
         {/* Table card */}

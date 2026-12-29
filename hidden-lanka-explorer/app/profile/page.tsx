@@ -23,7 +23,7 @@ import PlaceCard from "@/components/places/place-card";
 import { PlaceDetail } from "@/components/places/place-detail-modal";
 import { useTrip } from "@/lib/trip-context";
 import { createClient } from "@/lib/supabase/client";
- 
+
 const supabase = createClient();
  
 const CATEGORIES = [
@@ -777,7 +777,7 @@ export default function ProfilePage() {
         <section key="saved" className="hs-panel container-main mt-10">
           <div className="mb-7 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h2 className="font-Arial text-3xl font-medium">Saved trip destinations</h2>
+              <h2 className="font-Arial text-3xl font-medium">Saved trip Destinations</h2>
               <p className="mt-1 text-[18px] text-[black]">
                 Places you saved to your itinerary while browsing Explore.
               </p>
@@ -830,11 +830,11 @@ export default function ProfilePage() {
         <section key="likes" className="hs-panel container-main mt-10">
           <div className="mb-7 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h2 className="font-Arial text-3xl font-medium">Liked places</h2>
+              <h2 className="font-Arial text-3xl font-medium">Liked Places</h2>
               <p className="mt-1 text-[20px] text-[#5b685f]">Destinations you gave a heart to in Explore.</p>
             </div>
             <Link href="/places" className="group inline-flex items-center gap-1.5 text-sm font-bold text-[#2f5d8a]">
-              Find more favourites
+              Find more Favourites
               <ArrowRight size={15} className="transition-transform group-hover:translate-x-1.5" />
             </Link>
           </div>
@@ -878,7 +878,7 @@ export default function ProfilePage() {
       {activeTab === "edit" && (
         <section key="edit" className="hs-panel container-main mt-10 max-w-3xl">
           <div className="hs-paper p-5 sm:p-10">
-            <h2 className="font-Arial text-3xl font-medium">Edit your profile</h2>
+            <h2 className="font-Arial text-3xl font-medium">Edit your Profile</h2>
             <p className="mt-1 text-[18px] text-[#5b685f]">
               This is how other explorers in the community will see you.
             </p>
@@ -918,7 +918,7 @@ export default function ProfilePage() {
                   <div className="text-center sm:text-left">
                     <span className="hs-label">Profile photo</span>
                     <label className="hs-btn light mt-2 cursor-pointer !py-2.5 !text-[13px]">
-                      <Camera size={15} /> Choose a new photo
+                      <Camera size={15} /> Choose a new Photo
                       <input
                         type="file"
                         accept="image/jpeg,image/png,image/webp"

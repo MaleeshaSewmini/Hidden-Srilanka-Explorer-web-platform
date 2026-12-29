@@ -56,6 +56,10 @@ img {
   font-family: var(--font-display), serif;
 }
 
+.font-roboto {
+  font-family: var(--font-roboto), sans-serif;
+}
+
 ::selection {
   background: var(--ochre);
   color: var(--forest);

@@ -1,17 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { Compass, Menu, Search, User, X } from "lucide-react";
+import { Menu, Plus, Search, User, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import NotificationBell from "@/components/notifications/notification-bell";
-import { Fjalla_One } from "next/font/google";
 
-const fjalla = Fjalla_One({
-  subsets: ["latin"],
-  weight: "400", // Fjalla One only comes in one weight
-});
+const focus =
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#546e7a]";
+const iconBtn = `flex h-10 w-10 items-center justify-center rounded-full text-[#37474f] transition-colors hover:bg-[#eceff1] ${focus}`;
+const addBtn = `items-center gap-1.5 rounded-full border border-[#b0bec5] px-4 py-2 text-sm font-bold text-[#263238] transition-colors hover:bg-[#eceff1] ${focus}`;
+const signInBtn = `rounded-full bg-[#455a64] px-5 py-2 text-sm font-bold text-white transition-colors hover:bg-[#37474f] ${focus}`;
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -42,165 +42,108 @@ export default function Navbar() {
     };
   }, []);
 
+  const links = [
+    { href: "/places", label: "Explore" },
+    { href: "/map", label: "Map" },
+    ...(isSignedIn ? [{ href: "/trips", label: "Trips" }] : []),
+    { href: "/community", label: "Community" },
+  ];
+
+  const isActive = (href: string) =>
+    href !== "/places/new" && (pathname === href || pathname.startsWith(`${href}/`));
+
+  const linkClass = (href: string) =>
+    `rounded-full px-4 py-2 text-lg font-medium transition-colors ${focus} ${
+      isActive(href)
+        ? "bg-[#252A34] text-white"
+        : "text-[#37474f] hover:bg-[#eceff1]"
+    }`;
+
+  const close = () => setOpen(false);
+
   return (
     <header
-      className={`sticky top-0 z-50 w-full border-b border-[#173b2c]/10 text-black shadow-md shadow-[#0b2417]/10 backdrop-blur-md transition-[background-color,border-radius] ${
-        isHomePage
-          ? "-mb-16 bg-white/75"
-          : "bg-white/95"
-      } ${open ? "rounded-b-3xl" : "rounded-b-xl"}`}
+      className={`sticky top-0 z-50 w-full border-b border-[#cfd8dc] font-Arial text-[black] text-lg backdrop-blur-lg ${
+        isHomePage ? "-mb-16 bg-white/75" : "bg-white/95"
+      }`}
     >
       <div className="container-main">
-        <div className="flex h-15 items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#173b2c] text-[#f1cf88]">
-              <img src ="images/logo/Logo.png"/>
-            </span>
-
-            <span className="font-display text-xl sm:text-4xl">
-            CeylonTrail
-            </span>
+        <div className="flex h-16 items-center justify-between gap-4">
+          <Link href="/" onClick={close} className={`flex items-center gap-2 rounded-lg ${focus}`}>
+            <img
+              src="/images/logo/Logo.png"
+              alt=""
+              className="h-9 w-9 rounded-full object-cover"
+            />
+            <span className="font-display text-2xl font-bold sm:text-4xl">CeylonTrail</span>
           </Link>
 
-          <nav className="hidden items-center gap-7 lg:flex font-roboto">
-            <Link href="/places" className="  text-base font-medium hover:text-black">
-              Explore
-            </Link>
-
-            <Link href="/map" className="text-base hover:text-[black]">
-              Map
-            </Link>
-{isSignedIn && (
-  <Link
-    href="/trips"
-    className="text-base font-semibold text-[#123b26] hover:text-black"
-  >
-    Trips
-  </Link>
-)}
-            
-
-            <Link href="/community" className="text-base hover:text-[black]">
-              Community
-            </Link>
-
-            <Link
-              href="/places/new"
-              className="rounded-full border border-[#c99a43]/60 px-4 py-2 text-base text-[black] transition hover:bg-[#A9A9A9] hover:text-[#0b2417] font-bold"
-            >
-              + Add Place
-            </Link>
+          <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
+            {links.map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                aria-current={isActive(l.href) ? "page" : undefined}
+                className={linkClass(l.href)}
+              >
+                {l.label}
+              </Link>
+            ))}
           </nav>
 
-          <div className="hidden items-center gap-3 sm:flex">
-            <Link
-    href="/places"
-    className="group relative flex h-10 w-10 items-center justify-center rounded-full hover:bg-white/10"
-  >
-    <Search size={18} />
-
-       <span className="pointer-events-none absolute top-full left-1/2 z-50 mt-2 -translate-x-1/2 whitespace-nowrap rounded-md bg-[#0b2417] px-3 py-1.5 text-sm font-medium text-white opacity-0 shadow-lg transition-opacity duration-200 group-hover:opacity-100">
-      Search
-      </span>
-        </Link>
-           
+          <div className="flex items-center gap-2">
+            <Link href="/places/new" className={`hidden lg:inline-flex ${addBtn}`}>
+              <Plus size={16} /> Add Place
+            </Link>
+            <Link href="/places" aria-label="Search" title="Search" className={iconBtn}>
+              <Search size={18} />
+            </Link>
             {isSignedIn && <NotificationBell />}
             {isSignedIn ? (
-             <Link
-       href="/profile"
-      aria-label="Open profile"
-          className="group relative flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 hover:bg-white/10"
->
-      <User size={18} />
-
-     <span className="pointer-events-none absolute top-full left-1/2 z-50 mt-2 -translate-x-1/2 whitespace-nowrap rounded-md bg-[#0b2417] px-3 py-1.5 text-sm font-medium text-white opacity-0 shadow-lg transition-opacity duration-200 group-hover:opacity-100">
-        Profile
-      </span>
-     </Link>
+              <Link href="/profile" aria-label="Open profile" title="Profile" className={`hidden sm:flex ${iconBtn}`}>
+                <User size={18} />
+              </Link>
             ) : (
-              <Link
-                href="/auth/sign-in"
-                className="rounded-full bg-white px-4 py-2 text-sm font-medium text-[#0b2417] hover:bg-[#A9A9A9]"
-              >
+              <Link href="/auth/sign-in" className={`hidden sm:inline-block ${signInBtn}`}>
                 Sign In
               </Link>
             )}
+            <button
+              type="button"
+              aria-label={open ? "Close menu" : "Open menu"}
+              aria-expanded={open}
+              onClick={() => setOpen((v) => !v)}
+              className={`lg:hidden ${iconBtn}`}
+            >
+              {open ? <X /> : <Menu />}
+            </button>
           </div>
-
-          <button
-            type="button"
-            aria-label="Open menu"
-            onClick={() => setOpen((value) => !value)}
-            className="rounded-lg p-2 hover:bg-white/10 lg:hidden"
-          >
-            {open ? <X /> : <Menu />}
-          </button>
         </div>
 
         {open && (
-          <div className="border-t border-white/10 py-4 lg:hidden">
-            <nav className="flex flex-col gap-2">
+          <nav aria-label="Mobile" className="flex flex-col gap-1 border-t border-[#cfd8dc] py-3 lg:hidden">
+            {links.map((l) => (
               <Link
-                href="/places"
-                onClick={() => setOpen(false)}
-                className="rounded-xl px-4 py-3 hover:bg-white/10"
+                key={l.href}
+                href={l.href}
+                onClick={close}
+                aria-current={isActive(l.href) ? "page" : undefined}
+                className={linkClass(l.href)}
               >
-                Explore
+                {l.label}
               </Link>
-
-              <Link
-                href="/map"
-                onClick={() => setOpen(false)}
-                className="rounded-xl px-4 py-3 hover:bg-white/10"
-              >
-                Map
-              </Link>
-       
-            { isSignedIn && (
-              <Link
-                href="/dashboard/trips"
-                onClick={() => setOpen(false)}
-                className="rounded-xl px-4 py-3 hover:bg-white/10 font-semibold text-[#123b26]"
-              >
-                Trips Planner
-              </Link>
-            )}
-              <Link
-                href="/community"
-                onClick={() => setOpen(false)}
-                className="rounded-xl px-4 py-3 hover:bg-white/10"
-              >
-                Community
-              </Link>
-
-              <Link
-                href="/places/new"
-                onClick={() => setOpen(false)}
-                className="rounded-xl px-4 py-3 text-[#f1cf88] hover:bg-white/10"
-              >
-                + Add Place
-              </Link>
-
-              {isSignedIn ? (
-                <Link
-                  href="/profile"
-                  onClick={() => setOpen(false)}
-                  className="mt-2 flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-3 font-medium text-[#f5ead7]"
-                >
-                  <User size={18} />
-                  Profile
-                </Link>
-              ) : (
-                <Link
-                  href="/auth/sign-in"
-                  onClick={() => setOpen(false)}
-                  className="mt-2 rounded-xl bg-white px-4 py-3 text-center font-medium text-[#0b2417]"
-                >
-                  Sign In
-                </Link>
-              )}
-            </nav>
-          </div>
+            ))}
+            <Link href="/places/new" onClick={close} className={`mt-2 flex justify-center ${addBtn}`}>
+              <Plus size={16} /> Add Place
+            </Link>
+            <Link
+              href={isSignedIn ? "/profile" : "/auth/sign-in"}
+              onClick={close}
+              className={`text-center sm:hidden ${signInBtn}`}
+            >
+              {isSignedIn ? "Profile" : "Sign In"}
+            </Link>
+          </nav>
         )}
       </div>
     </header>
