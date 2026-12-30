@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminContext } from "@/lib/auth/admin-gate";
+import { createAdminDataClient } from "@/lib/supabase/admin-data";
 import {
   DEFAULT_DUPLICATE_RADIUS_METERS,
   findNearbyPlaceDuplicates,
@@ -23,18 +24,8 @@ export async function PATCH(
     return NextResponse.json({ error: "Missing place ID." }, { status: 400 });
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (authError || !user) {
-    return NextResponse.json(
-      { error: "Authentication required to update places." },
-      { status: 401 }
-    );
-  }
+  const { response } = await createAdminContext();
+  if (response) return response;
 
   let body: {
     action?: "status" | "edit";
@@ -48,6 +39,20 @@ export async function PATCH(
     body = await request.json();
   } catch {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
+  if (!body || typeof body !== "object") {
+    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
+
+  let supabase: ReturnType<typeof createAdminDataClient>;
+  try {
+    supabase = createAdminDataClient();
+  } catch (error) {
+    console.error("ADMIN_DATA_CLIENT_ERROR", error);
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Admin data access is not configured." },
+      { status: 500 },
+    );
   }
 
   const parsedRadius = Number(body.duplicateRadiusMeters);

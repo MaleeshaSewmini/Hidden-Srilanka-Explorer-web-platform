@@ -488,7 +488,7 @@ export default function PlacesPage() {
             </p>
 
             <h2 className="font-sans text-4xl font-semibold tracking-[-0.03em] text-[black] sm:text-5xl">
-              Places worth discovering
+              Places worth Discovering
             </h2>
 
             <p className="mt-2 text-lg font-semibold text-[#334f41]">
