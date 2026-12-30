@@ -530,15 +530,6 @@ export default function AddPlacePage() {
     try {
       setSubmitting(true);
 
-      const {
-        data: { user },
-        error: authError,
-      } = await supabase.auth.getUser();
-
-      if (authError || !user) {
-        throw new Error("Please log in before submitting a place.");
-      }
-
       // -------------------------------------------------
       // SLUG
       // -------------------------------------------------
@@ -630,8 +621,6 @@ export default function AddPlacePage() {
         hero_image_url: imageUrl,
 
         hidden_tips: hiddenTips.trim() || null,
-
-        created_by: user.id,
 
         status: "pending",
 
@@ -781,7 +770,7 @@ export default function AddPlacePage() {
             Add a Hidden Place
           </h1>
 
-          <p className="mt-2 max-w-xl text-base text-slate-800">
+          <p className="mt-2 max-w-xl text-lg text-slate-800">
             Share a Beautiful, interesting, or lesser-known place in Sri Lanka
             with other explorers.
           </p>
@@ -799,7 +788,7 @@ export default function AddPlacePage() {
               <li key={item.id}>
                 <a
                   href={`#${item.id}`}
-                  className="block rounded-xl px-3 py-2 text-base font-medium text-slate-800 transition hover:bg-white hover:text-indigo-600 hover:shadow-sm focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-100"
+                 className="block rounded-xl px-3 py-2 text-xl font-semibold font-Arial text-slate-700 transition hover:bg-white hover:text-indigo-700 hover:shadow-sm focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-100"
                 >
                   {item.label}
                 </a>
@@ -847,7 +836,7 @@ export default function AddPlacePage() {
               subtitle="Tell us about the place you want to share."
             >
               <div className="grid gap-5 sm:grid-cols-2">
-                <Field htmlFor="name" label="Place name" required full>
+                <Field htmlFor="name" label="Place Name" required full>
                   <input
                     id="name"
                     type="text"
@@ -889,7 +878,7 @@ export default function AddPlacePage() {
                     required
                     className={inputClass}
                   >
-                    <option value="">Select district</option>
+                    <option value="">Select District</option>
 
                     {DISTRICTS.map((item) => (
                       <option key={item} value={item}>

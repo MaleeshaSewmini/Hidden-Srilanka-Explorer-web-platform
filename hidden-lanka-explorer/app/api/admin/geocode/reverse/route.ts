@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminContext } from "@/lib/auth/admin-gate";
+import { createAdminDataClient } from "@/lib/supabase/admin-data";
 import {
   DEFAULT_DUPLICATE_RADIUS_METERS,
   findNearbyPlaceDuplicates,
@@ -95,21 +96,11 @@ function normalizeDistrict(value?: string | null): string {
 }
 
 export async function POST(request: Request) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (authError || !user) {
-    return NextResponse.json(
-      { error: "Authentication required to verify place coordinates." },
-      { status: 401 }
-    );
-  }
+  const { response } = await createAdminContext();
+  if (response) return response;
 
   const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const rateKey = `${user.id}:${forwarded || "local"}`;
+  const rateKey = forwarded || "local";
   if (checkRateLimit(rateKey)) {
     return NextResponse.json(
       { error: "Too many geocoding requests. Please wait a minute and try again." },
@@ -128,6 +119,9 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
+    return NextResponse.json({ error: "Invalid JSON request body." }, { status: 400 });
+  }
+  if (!body || typeof body !== "object") {
     return NextResponse.json({ error: "Invalid JSON request body." }, { status: 400 });
   }
 
@@ -151,6 +145,17 @@ export async function POST(request: Request) {
     Number.isFinite(parsedRadius) && parsedRadius >= 10 && parsedRadius <= 5000
       ? Math.round(parsedRadius)
       : DEFAULT_DUPLICATE_RADIUS_METERS;
+
+  let supabase: ReturnType<typeof createAdminDataClient>;
+  try {
+    supabase = createAdminDataClient();
+  } catch (error) {
+    console.error("ADMIN_DATA_CLIENT_ERROR", error);
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Admin data access is not configured." },
+      { status: 500 },
+    );
+  }
 
   const duplicates = await findNearbyPlaceDuplicates(supabase, {
     latitude,

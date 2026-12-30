@@ -1,7 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   CheckCircle2,
   Pencil,
@@ -12,6 +11,7 @@ import {
   Star,
   X,
   XCircle,
+  LogOut,
   Mail,
   MailOpen,
   Trash2,
@@ -111,8 +111,6 @@ type MessageRecord = {
 
 type MessageFilter = "all" | "unread" | "read";
 
-const supabase = createClient();
-
 const statusMeta: Record<string, { label: string; badge: string; dot: string }> = {
   pending: {
     label: "Pending review",
@@ -187,6 +185,22 @@ function getErrorMessage(error: unknown) {
   if (error && typeof error === "object" && "message" in error) {
     const message = error.message;
     if (typeof message === "string") return message;
+  }
+
+  if (error && typeof error === "object") {
+    const fields = error as {
+      code?: unknown;
+      details?: unknown;
+      hint?: unknown;
+    };
+    if (fields.code === "PGRST205" || fields.code === "42P01") {
+      return "The public.messages table is missing in Supabase. Apply migration 020_dashboard_messages.sql.";
+    }
+
+    const details = [fields.details, fields.hint]
+      .filter((value): value is string => typeof value === "string" && value.length > 0)
+      .join(" ");
+    if (details) return details;
   }
 
   return "An unexpected error occurred.";
@@ -329,6 +343,13 @@ function findPossiblePlaceDuplicates(
 export default function AdminDashboardPage() {
   const [places, setPlaces] = useState<PlaceRecord[]>([]);
   const [submitters, setSubmitters] = useState<Record<string, SubmitterProfile>>({});
+  const [adminStatus, setAdminStatus] = useState<
+    "checking" | "signed_out" | "admin" | "error"
+  >("checking");
+  const [adminUsername, setAdminUsername] = useState("");
+  const [adminPassword, setAdminPassword] = useState("");
+  const [adminAuthError, setAdminAuthError] = useState("");
+  const [adminAuthBusy, setAdminAuthBusy] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState<string | null>(null);
@@ -448,16 +469,11 @@ export default function AdminDashboardPage() {
       setLoading(true);
       setErrorMessage("");
 
-      const { data, error } = await supabase
-        .from("places")
-        .select("*")
-        .order("created_at", { ascending: false });
+      const response = await fetch("/api/admin/places", { cache: "no-store" });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result?.error || "Unable to load place submissions.");
 
-      if (error) {
-        throw error;
-      }
-
-      const sortedPlaces = [...(data ?? [])].sort((a, b) => {
+      const sortedPlaces = [...((result.places ?? []) as PlaceRecord[])].sort((a, b) => {
         const aPending = (a.status ?? "pending").toLowerCase() === "pending";
         const bPending = (b.status ?? "pending").toLowerCase() === "pending";
 
@@ -478,30 +494,14 @@ export default function AdminDashboardPage() {
           : sortedPlaces[0]?.id ?? null
       );
 
-      const submitterIds = Array.from(
-        new Set(
-          sortedPlaces
-            .map((place) => place.created_by)
-            .filter((id): id is string => typeof id === "string" && id.length > 0)
-        )
+      setSubmitters(
+        Object.fromEntries(
+          ((result.submitters ?? []) as SubmitterProfile[]).map((profile) => [
+            profile.id,
+            profile,
+          ]),
+        ),
       );
-
-      if (submitterIds.length === 0) {
-        setSubmitters({});
-      } else {
-        const { data: profileRows, error: profileError } = await supabase
-          .from("profiles")
-          .select("id, username, display_name, avatar_url, bio, district, travel_style, experience_level, website_url")
-          .in("id", submitterIds);
-
-        if (profileError) throw profileError;
-
-        setSubmitters(
-          Object.fromEntries(
-            ((profileRows ?? []) as SubmitterProfile[]).map((profile) => [profile.id, profile])
-          )
-        );
-      }
     } catch (error) {
       console.error("LOAD_PLACES_ERROR", error);
       setErrorMessage(
@@ -517,20 +517,17 @@ export default function AdminDashboardPage() {
       setMessagesLoading(true);
       setMessagesError("");
 
-      const { data, error } = await supabase
-        .from("messages")
-        .select("*")
-        .order("created_at", { ascending: false });
+      const response = await fetch("/api/admin/messages", { cache: "no-store" });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result?.error || "Unable to load messages.");
 
-      if (error) throw error;
-
-      const rows = (data ?? []) as MessageRecord[];
+      const rows = (result.messages ?? []) as MessageRecord[];
       setMessages(rows);
       setSelectedMessageId((currentId) =>
         currentId && rows.some((m) => m.id === currentId) ? currentId : rows[0]?.id ?? null,
       );
     } catch (error) {
-      console.error("LOAD_MESSAGES_ERROR", error);
+      console.error("LOAD_MESSAGES_ERROR", getErrorMessage(error), error);
       setMessagesError(`Unable to load messages: ${getErrorMessage(error)}`);
     } finally {
       setMessagesLoading(false);
@@ -539,30 +536,84 @@ export default function AdminDashboardPage() {
 
   useEffect(() => {
     let active = true;
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, session) => {
-      if (!active) return;
-
-      if (!session) {
-        if (event === "INITIAL_SESSION" || event === "SIGNED_OUT") {
-          setPlaces([]);
-          setSelectedId(null);
-          setErrorMessage("Sign in with an account that can review place submissions.");
+    void (async () => {
+      try {
+        const response = await fetch("/api/admin/access", { cache: "no-store" });
+        if (!active) return;
+        if (response.status === 401) {
+          setAdminStatus("signed_out");
           setLoading(false);
+          setMessagesLoading(false);
+          return;
         }
-        return;
-      }
+        if (!response.ok) {
+          const result = await response.json().catch(() => null);
+          throw new Error(result?.error || "Unable to verify administrator access.");
+        }
 
-      void loadPlaces();
-      void loadMessages();
-    });
+        setAdminStatus("admin");
+        await Promise.all([loadPlaces(), loadMessages()]);
+      } catch (error) {
+        console.error("ADMIN_SESSION_CHECK_ERROR", error);
+        if (active) {
+          setAdminStatus("error");
+          setAdminAuthError(getErrorMessage(error));
+          setLoading(false);
+          setMessagesLoading(false);
+        }
+      }
+    })();
 
     return () => {
       active = false;
-      subscription.unsubscribe();
     };
   }, [loadPlaces, loadMessages]);
+
+  async function handleAdminLogin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setAdminAuthBusy(true);
+    setAdminAuthError("");
+    setAdminStatus("checking");
+
+    try {
+      const response = await fetch("/api/admin/access", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: adminUsername, password: adminPassword }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result?.error || "Administrator login failed.");
+      }
+
+      setAdminStatus("admin");
+      setAdminPassword("");
+      await Promise.all([loadPlaces(), loadMessages()]);
+    } catch (error) {
+      console.error("ADMIN_LOGIN_ERROR", error);
+      setAdminStatus("signed_out");
+      setAdminAuthError(getErrorMessage(error));
+    } finally {
+      setAdminAuthBusy(false);
+    }
+  }
+
+  async function handleAdminLogout() {
+    try {
+      const response = await fetch("/api/admin/access", { method: "DELETE" });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result?.error || "Unable to sign out.");
+      }
+      setAdminStatus("signed_out");
+      setPlaces([]);
+      setSubmitters({});
+      setMessages([]);
+    } catch (error) {
+      console.error("ADMIN_LOGOUT_ERROR", error);
+      setAdminAuthError(getErrorMessage(error));
+    }
+  }
 
   async function handleStatusUpdate(
     placeId: string,
@@ -749,16 +800,14 @@ export default function AdminDashboardPage() {
     );
 
     try {
-      const { data, error } = await supabase
-        .from("messages")
-        .update({ is_read: isRead })
-        .eq("id", messageId)
-        .select("id")
-        .maybeSingle();
-
-      if (error) throw error;
-      if (!data) {
-        throw new Error("No message was updated. Check that you have admin access.");
+      const response = await fetch("/api/admin/messages", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: messageId, is_read: isRead }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result?.error || "No message was updated.");
       }
     } catch (error) {
       console.error("UPDATE_MESSAGE_ERROR", error);
@@ -773,16 +822,14 @@ export default function AdminDashboardPage() {
     try {
       setMessagesError("");
 
-      const { data, error } = await supabase
-        .from("messages")
-        .delete()
-        .eq("id", messageId)
-        .select("id")
-        .maybeSingle();
-
-      if (error) throw error;
-      if (!data) {
-        throw new Error("No message was deleted. Check that you have admin access.");
+      const response = await fetch("/api/admin/messages", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: messageId }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result?.error || "No message was deleted.");
       }
 
       await loadMessages();
@@ -850,30 +897,30 @@ export default function AdminDashboardPage() {
   }
   const statsCards = [
     {
-      label: "Total places",
+      label: "Total Places",
       value: stats.total,
       note: "All submissions",
       noteColor: "text-white/80",
     },
     {
-      label: "Pending review",
+      label: "Pending Review",
       value: stats.pending,
-      note: stats.pending === 0 ? "You're all caught up" : "Awaiting review",
-      card: "bg-[#fbf3de] text-[#7a5a12]",
+      note: stats.pending === 0 ? "You're all caught up" : "Awaiting Review",
+      card: "bg-[#fbf3de] text-[black]",
       noteColor: "text-[#8a6d2b]",
     },
     {
       label: "Approved",
       value: stats.approved,
-      note: "Published places",
-      card: "bg-[#e3eee7] text-[#1e5a41]",
+      note: "Published Places",
+      card: "bg-[#e3eee7] text-[black]",
       noteColor: "text-[#4d6f5e]",
     },
     {
       label: "Rejected",
       value: stats.rejected,
-      note: "Not approved",
-      card: "bg-[#f9e8e4] text-[#a8452f]",
+      note: "Not Approved",
+      card: "bg-[#f9e8e4] text-[black]",
       noteColor: "text-[#a0675b]",
     },
   ];
@@ -923,12 +970,82 @@ export default function AdminDashboardPage() {
           : "bg-[#fbf3de] text-[#8a6d2b]";
 
     return (
-      <span className={`inline-flex rounded-full px-3 py-1 text-[11px] font-medium ${style}`}>
+      <span className={`inline-flex rounded-full px-3 py-1 text-[13px] font-medium ${style}`}>
         {getPlaceStatus(place).label}
       </span>
     );
   }
 
+  if (adminStatus !== "admin") {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#f3f4f6] px-4 py-10">
+        <style>{`
+          @keyframes card-in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+          @keyframes halo { 0% { box-shadow: 0 0 0 0 rgba(55,65,81,.35); } 100% { box-shadow: 0 0 0 14px rgba(55,65,81,0); } }
+          @keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+          @media (prefers-reduced-motion: no-preference) {
+            .card-in { animation: card-in .6s ease-out both; }
+            .halo { animation: halo 1.4s ease-out .5s 2; }
+            .shake { animation: shake .4s ease-in-out; }
+            .lift:not(:disabled):hover { transform: translateY(-2px); }
+            .lift:not(:disabled):active { transform: none; }
+          }
+        `}</style>
+        <section className="card-in w-full max-w-xl min-h-[640px] flex flex-col justify-center rounded-2xl border border-[#d1d5db] bg-white p-8 shadow-[0_20px_50px_-12px_rgba(31,41,55,0.22)] sm:p-14">
+          <div className="halo mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-[#e5e7eb] text-[#374151]">
+            <ShieldCheck className="h-10 w-10" />
+          </div>
+          <h1 className="text-center text-4xl font-bold tracking-tight text-[#1f2937]">Admin Dashboard Login</h1>
+          <p className="mt-2 text-center text-lg leading-6 text-[black]">
+            Enter the Administrator credentials configured on the server to continue.
+          </p>
+
+          {adminStatus === "checking" ? (
+            <p className="mt-5 text-lg text-[#4b5563]">Checking Administrator access...</p>
+          ) : null}
+          {adminAuthError ? (
+            <p role="alert" className="shake mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-lg text-rose-700">
+              {adminAuthError}
+            </p>
+          ) : null}
+
+          {adminStatus !== "checking" ? (
+            <form onSubmit={handleAdminLogin} className="mt-7 space-y-5">
+              <label className="block text-lg font-medium text-[black]">
+                Username
+                <input
+                  type="text"
+                  autoComplete="username"
+                  required
+                  value={adminUsername}
+                  onChange={(event) => setAdminUsername(event.target.value)}
+                  className="mt-2 h-14 w-full rounded-lg border border-[#d1d5db] bg-white px-3 text-lg outline-none transition hover:border-[#9ca3af] focus:border-[#374151] focus:ring-4 focus:ring-[#374151]/15 sm:text-lg"
+                />
+              </label>
+              <label className="block text-lg font-medium text-[black]">
+                Password
+                <input
+                  type="password"
+                  autoComplete="current-password"
+                  required
+                  value={adminPassword}
+                  onChange={(event) => setAdminPassword(event.target.value)}
+                  className="mt-2 h-14 w-full rounded-lg border border-[#d1d5db] bg-white px-3 text-lg outline-none transition hover:border-[#9ca3af] focus:border-[#374151] focus:ring-4 focus:ring-[#374151]/15 sm:text-lg"
+                />
+              </label>
+              <button
+                type="submit"
+                disabled={adminAuthBusy}
+                className="lift w-full rounded-lg bg-[#374151] px-4 py-4 text-lg font-semibold text-white shadow-md transition-all hover:bg-[#1f2937] hover:shadow-xl focus-visible:ring-4 focus-visible:ring-[#374151]/30 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {adminAuthBusy ? "Signing in..." : "Sign in"}
+              </button>
+            </form>
+          ) : null}
+        </section>
+      </main>
+    );
+  }
   return (
     <main className="min-h-screen bg-white px-4 py-8 md:px-8 lg:px-10">
       <div className="mx-auto max-w-6xl">
@@ -946,16 +1063,26 @@ export default function AdminDashboardPage() {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              void loadPlaces();
-              void loadMessages();
-            }}
-            className="inline-flex items-center justify-center rounded-lg bg-[#1e5a41] px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-[#174a35]"
-          >
-            Refresh data
-          </button>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                void loadPlaces();
+                void loadMessages();
+              }}
+              className="inline-flex items-center justify-center rounded-lg bg-[#252A34] px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-[#174a35]"
+            >
+              Refresh Data
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleAdminLogout()}
+              className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#d6dfd9] bg-white px-4 py-2 text-sm font-medium text-[#31433b] transition hover:bg-[#f6f8f6]"
+            >
+              <LogOut className="h-4 w-4" />
+              Sign out
+            </button>
+          </div>
         </div>
 
         {errorMessage ? (
@@ -1008,8 +1135,8 @@ export default function AdminDashboardPage() {
         {/* Analytics */}
         <section className="mt-6 grid gap-4 lg:grid-cols-3">
           <div className="rounded-2xl border border-[#e6ebe7] bg-white p-5">
-            <h3 className="text-base font-semibold text-[#14382a]">Submissions per month</h3>
-            <p className="mt-0.5 text-sm text-[black]">Last 6 months</p>
+            <h3 className="text-base font-semibold text-[#14382a]">Submissions per Month</h3>
+            <p className="mt-0.5 text-sm text-[black]">Last 6 Months</p>
             <div className="mt-5 flex h-36 items-end gap-3">
               {analytics.months.map((month) => (
                 <div key={month.key} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
@@ -1018,15 +1145,15 @@ export default function AdminDashboardPage() {
                     className="w-full rounded-t-md bg-[#1e5a41]"
                     style={{ height: `${Math.max(month.count ? 6 : 2, (month.count / maxMonth) * 100)}%`, opacity: month.count ? 1 : 0.2 }}
                   />
-                  <span className="text-[10px] text-[#6b7a72]">{month.label}</span>
+                  <span className="text-[13px] text-[black]">{month.label}</span>
                 </div>
               ))}
             </div>
           </div>
 
           <div className="rounded-2xl border border-[#e6ebe7] bg-white p-5">
-            <h3 className="text-base font-semibold text-[#14382a]">Status breakdown</h3>
-            <p className="mt-0.5 text-base text-[black]">Approval rate {analytics.approvalRate}% of reviewed</p>
+            <h3 className="text-base font-semibold text-[#14382a]">Status Breakdown</h3>
+            <p className="mt-0.5 text-base text-[black]">Approval Rate {analytics.approvalRate}% of reviewed</p>
             <div className="mt-4 flex items-center gap-5">
               <div className="relative h-32 w-32 shrink-0">
                 <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
@@ -1049,7 +1176,7 @@ export default function AdminDashboardPage() {
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
                   <span className="text-2xl font-semibold text-[#14382a]">{stats.total}</span>
-                  <span className="text-[10px] text-[#6b7a72]">places</span>
+                  <span className="text-[13px] text-[#6b7a72]">places</span>
                 </div>
               </div>
               <ul className="space-y-2 text-xs text-[#31433b]">
@@ -1068,11 +1195,11 @@ export default function AdminDashboardPage() {
           </div>
 
           <div className="rounded-2xl border border-[#e6ebe7] bg-white p-5">
-            <h3 className="text-base font-semibold text-[#14382a]">Top districts</h3>
-            <p className="mt-0.5 font-size:19px; text-[black]">Places by district</p>
+            <h3 className="text-base font-semibold text-[#14382a]">Top Districts</h3>
+            <p className="mt-0.5 font-size:19px; text-[black]">Places by District</p>
             <div className="mt-5 space-y-3">
               {analytics.districts.length === 0 ? (
-                <p className="text-base text-[#6b7a72]">No data yet.</p>
+                <p className="text-base text-[#6b7a72]">No Data yet.</p>
               ) : (
                 analytics.districts.map((district) => (
                   <div key={district.name}>
@@ -1287,7 +1414,7 @@ export default function AdminDashboardPage() {
                   filteredPlaces.map((place, index) => (
                     <tr
                       key={place.id}
-                      className={`border-b border-[#eef1ee] transition hover:bg-[#f6f9f7] ${
+                      className={`border-b border-[#eef1ee] transition hover:bg-[] ${
                         index % 2 === 1 ? "bg-[#fafbfa]" : "bg-white"
                       }`}
                     >
@@ -1511,7 +1638,7 @@ export default function AdminDashboardPage() {
         )}
 
         {/* Footer */}
-        <footer className="mt-8 flex flex-col gap-1 text-base text-[black] sm:flex-row sm:items-center sm:justify-between">
+        <footer className="mt-8 flex flex-col gap-1 text-base text-[black] sm:flex-row sm:items-center sm:justify-between font-bold">
           <span>CeylonTrail</span>
           <span>Community Discoveries. Thoughtfully Reviewed.</span>
         </footer>
