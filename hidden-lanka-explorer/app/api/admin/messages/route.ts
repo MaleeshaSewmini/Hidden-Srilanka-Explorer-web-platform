@@ -2,6 +2,29 @@ import { NextResponse } from "next/server";
 import { createAdminContext } from "@/lib/auth/admin-gate";
 import { createAdminDataClient } from "@/lib/supabase/admin-data";
 
+function getErrorMessage(error: unknown, fallback: string) {
+  if (error instanceof Error) return error.message;
+  if (!error || typeof error !== "object") return fallback;
+
+  const code = "code" in error && typeof error.code === "string"
+    ? error.code
+    : undefined;
+  if (code === "PGRST205" || code === "42P01") {
+    return "The messages table is missing in Supabase. Apply migration 020_dashboard_messages.sql and reload the schema.";
+  }
+
+  const message = "message" in error && typeof error.message === "string"
+    ? error.message
+    : "";
+  const details = "details" in error && typeof error.details === "string"
+    ? error.details
+    : "";
+  const hint = "hint" in error && typeof error.hint === "string"
+    ? error.hint
+    : "";
+  return [message, details, hint].filter(Boolean).join(" ") || fallback;
+}
+
 export async function GET() {
   const { response } = await createAdminContext();
   if (response) return response;
@@ -18,9 +41,10 @@ export async function GET() {
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
-    console.error("ADMIN_LOAD_MESSAGES_ERROR", error);
+    const message = getErrorMessage(error, "Unable to load messages.");
+    console.error("ADMIN_LOAD_MESSAGES_ERROR", { message, error });
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Unable to load messages." },
+      { error: message },
       { status: 500 },
     );
   }
@@ -60,9 +84,10 @@ export async function PATCH(request: Request) {
 
     return NextResponse.json({ updated: data });
   } catch (error) {
-    console.error("ADMIN_UPDATE_MESSAGE_ERROR", error);
+    const message = getErrorMessage(error, "Unable to update message.");
+    console.error("ADMIN_UPDATE_MESSAGE_ERROR", { message, error });
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Unable to update message." },
+      { error: message },
       { status: 500 },
     );
   }
@@ -94,9 +119,10 @@ export async function DELETE(request: Request) {
 
     return NextResponse.json({ deleted: data });
   } catch (error) {
-    console.error("ADMIN_DELETE_MESSAGE_ERROR", error);
+    const message = getErrorMessage(error, "Unable to delete message.");
+    console.error("ADMIN_DELETE_MESSAGE_ERROR", { message, error });
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Unable to delete message." },
+      { error: message },
       { status: 500 },
     );
   }

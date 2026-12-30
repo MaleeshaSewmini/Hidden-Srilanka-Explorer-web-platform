@@ -198,6 +198,7 @@ export default function Gallery() {
               style={{ ["--i" as string]: index }}
             >
               <button
+                suppressHydrationWarning
                 type="button"
                 className="gl-tile"
                 aria-label={`Open photo: ${item.title}`}

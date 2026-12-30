@@ -12,9 +12,6 @@ import {
   X,
   XCircle,
   LogOut,
-  Mail,
-  MailOpen,
-  Trash2,
 } from "lucide-react";
 import OsmVerificationPanel, {
   type VerificationSummary,
@@ -98,19 +95,6 @@ type PlaceEditForm = {
 
 type FilterTab = "all" | "pending" | "approved" | "rejected";
 
-type MessageRecord = {
-  id: string;
-  user_id?: string | null;
-  name?: string | null;
-  email?: string | null;
-  subject?: string | null;
-  message?: string | null;
-  is_read?: boolean | null;
-  created_at?: string | null;
-};
-
-type MessageFilter = "all" | "unread" | "read";
-
 const statusMeta: Record<string, { label: string; badge: string; dot: string }> = {
   pending: {
     label: "Pending review",
@@ -193,10 +177,6 @@ function getErrorMessage(error: unknown) {
       details?: unknown;
       hint?: unknown;
     };
-    if (fields.code === "PGRST205" || fields.code === "42P01") {
-      return "The public.messages table is missing in Supabase. Apply migration 020_dashboard_messages.sql.";
-    }
-
     const details = [fields.details, fields.hint]
       .filter((value): value is string => typeof value === "string" && value.length > 0)
       .join(" ");
@@ -362,13 +342,6 @@ export default function AdminDashboardPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [detailOpen, setDetailOpen] = useState(false);
 
-  // Messages + view state
-  const [view, setView] = useState<"places" | "messages">("places");
-  const [messages, setMessages] = useState<MessageRecord[]>([]);
-  const [messagesLoading, setMessagesLoading] = useState(true);
-  const [messagesError, setMessagesError] = useState("");
-  const [selectedMessageId, setSelectedMessageId] = useState<string | null>(null);
-  const [messageFilter, setMessageFilter] = useState<MessageFilter>("all");
   const [duplicateRadiusMeters, setDuplicateRadiusMeters] = useState(100);
   const [duplicateScanRadiusMeters, setDuplicateScanRadiusMeters] = useState(100);
   const [verificationSummary, setVerificationSummary] =
@@ -512,28 +485,6 @@ export default function AdminDashboardPage() {
     }
   }, []);
 
-  const loadMessages = useCallback(async () => {
-    try {
-      setMessagesLoading(true);
-      setMessagesError("");
-
-      const response = await fetch("/api/admin/messages", { cache: "no-store" });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result?.error || "Unable to load messages.");
-
-      const rows = (result.messages ?? []) as MessageRecord[];
-      setMessages(rows);
-      setSelectedMessageId((currentId) =>
-        currentId && rows.some((m) => m.id === currentId) ? currentId : rows[0]?.id ?? null,
-      );
-    } catch (error) {
-      console.error("LOAD_MESSAGES_ERROR", getErrorMessage(error), error);
-      setMessagesError(`Unable to load messages: ${getErrorMessage(error)}`);
-    } finally {
-      setMessagesLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
     let active = true;
     void (async () => {
@@ -543,7 +494,6 @@ export default function AdminDashboardPage() {
         if (response.status === 401) {
           setAdminStatus("signed_out");
           setLoading(false);
-          setMessagesLoading(false);
           return;
         }
         if (!response.ok) {
@@ -552,14 +502,13 @@ export default function AdminDashboardPage() {
         }
 
         setAdminStatus("admin");
-        await Promise.all([loadPlaces(), loadMessages()]);
+        await loadPlaces();
       } catch (error) {
         console.error("ADMIN_SESSION_CHECK_ERROR", error);
         if (active) {
           setAdminStatus("error");
           setAdminAuthError(getErrorMessage(error));
           setLoading(false);
-          setMessagesLoading(false);
         }
       }
     })();
@@ -567,7 +516,7 @@ export default function AdminDashboardPage() {
     return () => {
       active = false;
     };
-  }, [loadPlaces, loadMessages]);
+  }, [loadPlaces]);
 
   async function handleAdminLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -588,7 +537,7 @@ export default function AdminDashboardPage() {
 
       setAdminStatus("admin");
       setAdminPassword("");
-      await Promise.all([loadPlaces(), loadMessages()]);
+      await loadPlaces();
     } catch (error) {
       console.error("ADMIN_LOGIN_ERROR", error);
       setAdminStatus("signed_out");
@@ -608,7 +557,6 @@ export default function AdminDashboardPage() {
       setAdminStatus("signed_out");
       setPlaces([]);
       setSubmitters({});
-      setMessages([]);
     } catch (error) {
       console.error("ADMIN_LOGOUT_ERROR", error);
       setAdminAuthError(getErrorMessage(error));
@@ -792,53 +740,6 @@ export default function AdminDashboardPage() {
     }
   }
 
-  async function setMessageRead(messageId: string, isRead: boolean) {
-    setMessages((current) =>
-      current.map((message) =>
-        message.id === messageId ? { ...message, is_read: isRead } : message,
-      ),
-    );
-
-    try {
-      const response = await fetch("/api/admin/messages", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: messageId, is_read: isRead }),
-      });
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(result?.error || "No message was updated.");
-      }
-    } catch (error) {
-      console.error("UPDATE_MESSAGE_ERROR", error);
-      setMessagesError(`Unable to update message: ${getErrorMessage(error)}`);
-      await loadMessages();
-    }
-  }
-
-  async function deleteMessage(messageId: string) {
-    if (!window.confirm("Delete this message? This cannot be undone.")) return;
-
-    try {
-      setMessagesError("");
-
-      const response = await fetch("/api/admin/messages", {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: messageId }),
-      });
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(result?.error || "No message was deleted.");
-      }
-
-      await loadMessages();
-    } catch (error) {
-      console.error("DELETE_MESSAGE_ERROR", error);
-      setMessagesError(`Unable to delete message: ${getErrorMessage(error)}`);
-    }
-  }
-
   function openReview(place: PlaceRecord) {
     setSelectedId(place.id);
     setEditDraft(null);
@@ -939,12 +840,6 @@ export default function AdminDashboardPage() {
   });
   const maxMonth = Math.max(1, ...analytics.months.map((m) => m.count));
   const maxDistrict = Math.max(1, ...analytics.districts.map((d) => d.count));
-
-  const unreadCount = messages.filter((m) => !m.is_read).length;
-  const visibleMessages = messages.filter((m) =>
-    messageFilter === "all" ? true : messageFilter === "unread" ? !m.is_read : !!m.is_read,
-  );
-  const selectedMessage = messages.find((m) => m.id === selectedMessageId) ?? null;
 
   const tabs: Array<{ key: FilterTab; label: string }> = [
     { key: "all", label: "All places" },
@@ -1068,7 +963,6 @@ export default function AdminDashboardPage() {
               type="button"
               onClick={() => {
                 void loadPlaces();
-                void loadMessages();
               }}
               className="inline-flex items-center justify-center rounded-lg bg-[#252A34] px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-[#174a35]"
             >
@@ -1091,34 +985,6 @@ export default function AdminDashboardPage() {
           </div>
         ) : null}
 
-        {/* View switcher */}
-        <div className="mb-5 flex items-center gap-1 border-b border-[#e6ebe7]">
-          {[
-            { key: "places" as const, label: "Places" },
-            { key: "messages" as const, label: "Messages" },
-          ].map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              onClick={() => setView(item.key)}
-              className={`-mb-px inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition ${
-                view === item.key
-                  ? "border-[#1e5a41] text-[#1e5a41]"
-                  : "border-transparent text-[#6b7a72] hover:text-[#14382a]"
-              }`}
-            >
-              {item.label}
-              {item.key === "messages" && unreadCount > 0 ? (
-                <span className="rounded-full bg-[#c9604f] px-1.5 py-0.5 text-[15px] font-semibold leading-none text-white">
-                  {unreadCount}
-                </span>
-              ) : null}
-            </button>
-          ))}
-        </div>
-
-        {view === "places" ? (
-          <>
         {/* Stats */}
         <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {statsCards.map((card) => (
@@ -1493,150 +1359,6 @@ export default function AdminDashboardPage() {
           </div>
         </section>
 
-          </>
-        ) : (
-          
-          <section className="overflow-hidden rounded-2xl border border-[#e6ebe7] bg-white shadow-[0_1px_3px_rgba(20,56,42,0.06)]">
-            <div className="flex flex-col gap-3 px-6 pt-5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-3">
-                <h3 className="text-lg font-semibold text-[#14382a]">Messages from users</h3>
-                <span className="rounded-full bg-[#e3eee7] px-2.5 py-0.5 text-[11px] font-medium text-[#1e5a41]">
-                  {unreadCount} unread
-                </span>
-              </div>
-
-              <div className="flex items-center gap-1">
-                {(["all", "unread", "read"] as MessageFilter[]).map((key) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setMessageFilter(key)}
-                    className={`rounded-full px-4 py-1.5 text-xs font-medium capitalize transition ${
-                      messageFilter === key
-                        ? "bg-[#1e5a41] text-white"
-                        : "text-[#4a5a52] hover:bg-[#eef3ef]"
-                    }`}
-                  >
-                    {key}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {messagesError ? (
-              <div className="mx-6 mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-                {messagesError}
-              </div>
-            ) : null}
-
-            <div className="mt-4 grid border-t border-[#eef1ee] lg:grid-cols-[340px,minmax(0,1fr)]">
-              <div className="max-h-[560px] overflow-y-auto border-b border-[#eef1ee] lg:border-b-0 lg:border-r">
-                {messagesLoading ? (
-                  <p className="px-6 py-10 text-center text-sm text-[#6b7a72]">Loading messages...</p>
-                ) : visibleMessages.length === 0 ? (
-                  <p className="px-6 py-10 text-center text-sm text-[#6b7a72]">
-                    {messages.length === 0 ? "No messages yet." : "No messages match this filter."}
-                  </p>
-                ) : (
-                  visibleMessages.map((message) => {
-                    const isSelected = selectedMessage?.id === message.id;
-
-                    return (
-                      <button
-                        key={message.id}
-                        type="button"
-                        onClick={() => {
-                          setSelectedMessageId(message.id);
-                          if (!message.is_read) void setMessageRead(message.id, true);
-                        }}
-                        className={`block w-full border-b border-[#eef1ee] px-5 py-4 text-left transition ${
-                          isSelected ? "bg-[#eef3ef]" : "hover:bg-[#f6f9f7]"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="flex items-center gap-2 text-sm font-medium text-[#14382a]">
-                            {!message.is_read ? (
-                              <span className="h-2 w-2 rounded-full bg-[#c9604f]" />
-                            ) : null}
-                            {message.name || "Anonymous"}
-                          </span>
-                          <span className="text-[11px] text-[#9aa69f]">{formatDate(message.created_at)}</span>
-                        </div>
-                        <p className={`mt-1 truncate text-xs ${message.is_read ? "text-[#6b7a72]" : "font-semibold text-[#31433b]"}`}>
-                          {message.subject || "No subject"}
-                        </p>
-                        <p className="mt-1 line-clamp-2 text-xs text-[#6b7a72]">{message.message}</p>
-                      </button>
-                    );
-                  })
-                )}
-              </div>
-
-              <div className="min-h-[320px] p-6">
-                {selectedMessage ? (
-                  <>
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                      <div>
-                        <h4 className="text-xl font-semibold text-[#14382a]">
-                          {selectedMessage.subject || "No subject"}
-                        </h4>
-                        <p className="mt-1 text-sm text-[#5a6a62]">
-                          {selectedMessage.name || "Anonymous"}
-                          {selectedMessage.email ? ` <${selectedMessage.email}>` : ""}
-                        </p>
-                        <p className="mt-0.5 text-xs text-[#9aa69f]">{formatDate(selectedMessage.created_at)}</p>
-                      </div>
-
-                      <div className="flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          onClick={() => void setMessageRead(selectedMessage.id, !selectedMessage.is_read)}
-                          className="inline-flex items-center gap-2 rounded-lg border border-[#dfe5e0] bg-white px-3 py-2 text-xs font-medium text-[#31433b] hover:bg-[#f2f5f3]"
-                        >
-                          {selectedMessage.is_read ? (
-                            <Mail className="h-4 w-4" />
-                          ) : (
-                            <MailOpen className="h-4 w-4" />
-                          )}
-                          {selectedMessage.is_read ? "Mark unread" : "Mark read"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void deleteMessage(selectedMessage.id)}
-                          className="inline-flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 hover:bg-rose-100"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                          Delete
-                        </button>
-                      </div>
-                    </div>
-
-                    <p className="mt-6 whitespace-pre-line text-sm leading-7 text-[#31433b]">
-                      {selectedMessage.message}
-                    </p>
-
-                    {selectedMessage.email ? (
-                      <a
-                        href={`mailto:${selectedMessage.email}?subject=${encodeURIComponent(
-                          `Re: ${selectedMessage.subject ?? "Your message"}`,
-                        )}`}
-                        className="mt-8 inline-flex items-center gap-2 rounded-lg bg-[#1e5a41] px-4 py-2 text-sm font-medium text-white hover:bg-[#174a35]"
-                      >
-                        <Mail className="h-4 w-4" />
-                        Reply by email
-                      </a>
-                    ) : null}
-                  </>
-                ) : (
-                  <div className="flex h-full min-h-[280px] items-center justify-center text-sm text-[#6b7a72]">
-                    Select a message to read it.
-                  </div>
-                )}
-              </div>
-            </div>
-          </section>
-        )}
-
         {/* Footer */}
         <footer className="mt-8 flex flex-col gap-1 text-base text-[black] sm:flex-row sm:items-center sm:justify-between font-bold">
           <span>CeylonTrail</span>
@@ -1802,8 +1524,8 @@ export default function AdminDashboardPage() {
               </div>
             </div>
 
-            <div className="mt-5 rounded-2xl border border-[#dfe7e2] bg-white p-4">
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#6b7a72]">
+            <div className="mt-5 rounded-2xl border border-white bg-white/80 p-4 shadow-[0_0_0_1px_rgba(16,43,32,0.08),0_8px_30px_rgba(16,43,32,0.13),0_0_12px_rgba(255,255,255,0.9)] backdrop-blur-2xl">
+              <p className="text-base font-bold uppercase tracking-[0.18em] text-[black]">
                 Submitted by
               </p>
               <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-center">
@@ -1814,7 +1536,7 @@ export default function AdminDashboardPage() {
                     className="h-14 w-14 rounded-full object-cover"
                   />
                 ) : (
-                  <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#dfe8e2] text-base font-bold text-[#1e5a41]">
+                  <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#dfe8e2] text-base font-bold text-[black]">
                     {getSubmitterInitial(selectedSubmitter)}
                   </span>
                 )}
@@ -1823,10 +1545,10 @@ export default function AdminDashboardPage() {
                     {getSubmitterName(selectedSubmitter)}
                   </p>
                   {selectedSubmitter?.username ? (
-                    <p className="text-sm text-[#6b7a72]">@{selectedSubmitter.username}</p>
+                    <p className="text-base text-[black]">@{selectedSubmitter.username}</p>
                   ) : null}
                   {selectedSubmitter?.district ? (
-                    <p className="mt-1 text-sm text-[#31433b]">
+                    <p className="mt-1 text-base text-[black]">
                       From {selectedSubmitter.district}
                     </p>
                   ) : null}
@@ -1836,19 +1558,19 @@ export default function AdminDashboardPage() {
                     href={selectedSubmitter.website_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex self-start rounded-full border border-[#1e5a41] px-4 py-2 text-sm font-semibold text-[#1e5a41] transition hover:bg-[#1e5a41] hover:text-white"
+                    className="inline-flex self-start rounded-full border border-[#1e5a41] px-4 py-2 text-base font-semibold text-[black] transition hover:bg-[#1e5a41] hover:text-white"
                   >
                     View website
                   </a>
                 ) : null}
               </div>
               {selectedSubmitter?.bio ? (
-                <p className="mt-3 text-sm leading-6 text-[#31433b]">
+                <p className="mt-3 text-base leading-6 text-[black]">
                   {selectedSubmitter.bio}
                 </p>
               ) : null}
               {selectedSubmitter ? (
-                <p className="mt-3 text-xs text-[#6b7a72]">
+                <p className="mt-3 text-base text-[black]">
                   {[
                     selectedSubmitter.travel_style,
                     selectedSubmitter.experience_level,
@@ -1867,7 +1589,7 @@ export default function AdminDashboardPage() {
                   <ShieldCheck className="h-4 w-4" />
                   <h4 className="font-bold font-Roboto ">Overview</h4>
                 </div>
-                <p className="text-sm leading-7 text-[black] font-Roboto ">
+                <p className="text-base leading-7 text-[black] font-Roboto ">
                   {selectedPlace.description || selectedPlace.short_description || "No description yet."}
                 </p>
               </div>
@@ -1887,29 +1609,29 @@ export default function AdminDashboardPage() {
             </div>
 
             <div className="mt-6 rounded-2xl border border-[#e6ebe7] bg-white p-4">
-              <div className="mb-3 flex items-center gap-2 text-[#1e5a41]">
+              <div className="mb-3 flex items-center gap-2 text-[black]">
                 <MapPinned className="h-4 w-4" />
                 <h4 className="font-bold">Location Details</h4>
               </div>
 
               <div className="grid gap-3 md:grid-cols-2">
                 <div className="rounded-xl bg-[#D3D3D3] p-3 text-sm text-[#31433b]">
-                  <span className="block text-sm uppercase tracking-[0.18em] text-[black]">Address</span>
-                  <span className="mt-2 block font-medium">{selectedPlace.address || "Not provided"}</span>
+                  <span className="block text-base uppercase tracking-[0.18em] text-[black]">Address</span>
+                  <span className="mt-2 block font-bold text-base">{selectedPlace.address || "Not provided"}</span>
                 </div>
                 <div className="rounded-xl bg-[#D3D3D3] p-3 text-sm text-[#31433b]">
-                  <span className="block text-sm uppercase tracking-[0.18em] text-[black]">Coordinates</span>
-                  <span className="mt-2 block font-medium">
+                  <span className="block text-base uppercase tracking-[0.18em] text-[black]">Coordinates</span>
+                  <span className="mt-2 block font-bold text-base">
                     {selectedPlace.latitude ?? "-"}, {selectedPlace.longitude ?? "-"}
                   </span>
                 </div>
                 <div className="rounded-xl bg-[#D3D3D3] p-3 text-sm text-[#31433b]">
-                  <span className="block text-sm uppercase tracking-[0.18em] text-[black]">Transport</span>
-                  <span className="mt-2 block font-medium">{formatList(selectedPlace.transport)}</span>
+                  <span className="block text-base uppercase tracking-[0.18em] text-[black]">Transport</span>
+                  <span className="mt-2 block font-bold text-base">{formatList(selectedPlace.transport)}</span>
                 </div>
                 <div className="rounded-xl bg-[#D3D3D3] p-3 text-sm text-[#31433b]">
-                  <span className="block text-sm uppercase tracking-[0.18em] text-[black]">Road condition</span>
-                  <span className="mt-2 block font-medium">{selectedPlace.road_condition || "Not set"}</span>
+                  <span className="block text-base uppercase tracking-[0.18em] text-[black]">Road condition</span>
+                  <span className="mt-2 block font-bold text-base">{selectedPlace.road_condition || "Not set"}</span>
                 </div>
               </div>
 
@@ -1926,13 +1648,13 @@ export default function AdminDashboardPage() {
             </div>
 
             <div className="mt-6 grid gap-5 lg:grid-cols-2">
-              <div className="rounded-2xl border border-[#e6ebe7] bg-white p-4">
+             <div className="mt-5 rounded-2xl border border-white bg-white/80 p-4 shadow-[0_0_0_1px_rgba(16,43,32,0.08),0_8px_30px_rgba(16,43,32,0.13),0_0_12px_rgba(255,255,255,0.9)] backdrop-blur-2xl">
                 <h4 className="font-bold text-[black]">Activities</h4>
                 <p className="mt-3 text-base text-[black]">{formatList(selectedPlace.activities)}</p>
               </div>
-              <div className="rounded-2xl border border-[#e6ebe7] bg-white p-4">
+             <div className="mt-5 rounded-2xl border border-white bg-white/80 p-4 shadow-[0_0_0_1px_rgba(16,43,32,0.08),0_8px_30px_rgba(16,43,32,0.13),0_0_12px_rgba(255,255,255,0.9)] backdrop-blur-2xl">
                 <h4 className="font-bold text-[black]">Safety</h4>
-                <p className="mt-3 text-sm text-[#31433b]">
+                <p className="mt-3 text-base text-[black]">
                   <strong>Level:</strong> {selectedPlace.safety_level || "Not set"}<br />
                   <strong>Tips:</strong> {selectedPlace.safety_tips || "Not added"}<br />
                   <strong>Warnings:</strong> {selectedPlace.warnings || "Not added"}
@@ -1940,9 +1662,9 @@ export default function AdminDashboardPage() {
               </div>
             </div>
 
-            <div className="mt-6 rounded-2xl border border-[#e6ebe7] bg-white p-4">
-              <h4 className="font-bold text-[#14382a]">Additional Notes</h4>
-              <p className="mt-3 text-sm text-[black]">
+            <div className="mt-5 rounded-2xl border border-white bg-white/80 p-4 shadow-[0_0_0_1px_rgba(16,43,32,0.08),0_8px_30px_rgba(16,43,32,0.13),0_0_12px_rgba(255,255,255,0.9)] backdrop-blur-2xl">
+              <h4 className="font-bold text-[black]">Additional Notes</h4>
+              <p className="mt-3 text-base text-[black]">
                 <strong>Hidden Tips:</strong>{" "}
                 <span className="whitespace-pre-line">
                   {selectedPlace.hidden_tips || "Not added"}

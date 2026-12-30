@@ -387,7 +387,7 @@ export default function Contributors() {
             <button type="button" className="ct-navbtn" onClick={() => by(-1)} disabled={!canPrev} aria-label="Previous contributors">
               <ArrowLeft size={20} />
             </button>
-            <button type="button" className="ct-navbtn" onClick={() => by(1)} disabled={!canNext} aria-label="Next contributors">
+            <button suppressHydrationWarning type="button" className="ct-navbtn" onClick={() => by(1)} disabled={!canNext} aria-label="Next contributors">
               <ArrowRight size={20} />
             </button>
           </div>

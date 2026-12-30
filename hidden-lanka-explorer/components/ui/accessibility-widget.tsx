@@ -151,6 +151,7 @@ export default function AccessibilityWidget() {
       ===================================================== */}
       <button
         id="a11y-floating-btn"
+        suppressHydrationWarning
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
         aria-label="Open accessibility tools"
