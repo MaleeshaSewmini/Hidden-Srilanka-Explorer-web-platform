@@ -350,7 +350,7 @@ export default function ReviewsSection() {
             <button type="button" className="rv-navbtn" onClick={() => by(-1)} disabled={!canPrev} aria-label="Previous review">
               <ArrowLeft size={20} />
             </button>
-            <button type="button" className="rv-navbtn" onClick={() => by(1)} disabled={!canNext} aria-label="Next review">
+            <button suppressHydrationWarning type="button" className="rv-navbtn" onClick={() => by(1)} disabled={!canNext} aria-label="Next review">
               <ArrowRight size={20} />
             </button>
           </div>

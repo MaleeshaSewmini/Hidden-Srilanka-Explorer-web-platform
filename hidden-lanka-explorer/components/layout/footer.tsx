@@ -209,6 +209,7 @@ export default function Footer() {
           </nav>
 
           <button
+            suppressHydrationWarning
             type="button"
             className="ft-top"
             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}

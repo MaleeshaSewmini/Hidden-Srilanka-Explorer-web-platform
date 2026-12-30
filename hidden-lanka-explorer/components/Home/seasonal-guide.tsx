@@ -274,7 +274,7 @@ export default function SeasonalGuide() {
             <button type="button" className="sg-navbtn" onClick={() => by(-1)} disabled={!canPrev} aria-label="Previous season">
               <ArrowLeft size={20} />
             </button>
-            <button type="button" className="sg-navbtn" onClick={() => by(1)} disabled={!canNext} aria-label="Next season">
+            <button suppressHydrationWarning type="button" className="sg-navbtn" onClick={() => by(1)} disabled={!canNext} aria-label="Next season">
               <ArrowRight size={20} />
             </button>
           </div>

@@ -266,17 +266,17 @@ export default function OsmVerificationPanel({
   ]);
 
   return (
-    <div className="mt-5 rounded-2xl border border-[#dfe5e0] bg-[#f8faf8] p-4 space-y-4">
+    <div className="mt-5 rounded-2xl border border-[#dfe5e0] bg-[white] p-4 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-[black]">
           <Globe className="h-4 w-4 text-[black]" />
-          <h5 className="text-sm font-bold">
+          <h5 className="text-base font-bold">
             OpenStreetMap Reverse Geocoding &amp; Security Checks
           </h5>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-1.5 text-sm font-medium text-[#4a5a52]">
+          <label className="flex items-center gap-1.5 text-base font-medium text-[black]">
             <span>Duplicate Radius:</span>
             <select
               value={radiusMeters}
@@ -285,7 +285,7 @@ export default function OsmVerificationPanel({
                 setRadiusMeters(next);
                 onRadiusChange?.(next);
               }}
-              className="rounded-lg border border-[#d6ded8] bg-white px-2.5 py-1 text-sm font-semibold text-[#14382a] focus:border-[#1e5a41] focus:outline-none"
+              className="rounded-lg border border-[#d6ded8] bg-white px-2.5 py-1 text-sm font-semibold text-[black] focus:border-[#1e5a41] focus:outline-none"
             >
               {RADIUS_CHOICES.map((r) => (
                 <option key={r} value={r}>
@@ -299,7 +299,7 @@ export default function OsmVerificationPanel({
             type="button"
             onClick={() => void runVerification()}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#dfe5e0] bg-white px-3 py-1.5 text-xs font-semibold text-[#14382a] hover:bg-[#eef3ef] disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#dfe5e0] bg-white px-3 py-1.5 text-sm font-semibold text-[black] hover:bg-[#eef3ef] disabled:opacity-60"
           >
             {loading ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -320,14 +320,14 @@ export default function OsmVerificationPanel({
           </span>
         )}
         {inSriLanka === false && (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-sm font-semibold text-rose-800">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-base font-semibold text-rose-800">
             <XCircle className="h-3.5 w-3.5" />
             Outside Sri Lanka Boundary (Blocked)
           </span>
         )}
 
         {districtMatch === true && (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-sm font-semibold text-black">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-base font-semibold text-black">
             <CheckCircle2 className="h-3.5 w-3.5" />
             District matches OSM ({submittedDistrict})
           </span>
@@ -343,13 +343,13 @@ export default function OsmVerificationPanel({
         {!loading && inSriLanka === true && duplicates.length === 0 && (
           <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
             <CheckCircle2 className="h-3.5 w-3.5" />
-            No duplicates within {radiusMeters} m
+            No Duplicates within {radiusMeters} m
           </span>
         )}
         {!loading && duplicates.length > 0 && (
           <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-900">
             <ShieldAlert className="h-3.5 w-3.5" />
-            {duplicates.length} duplicate{duplicates.length !== 1 ? "s" : ""} within {radiusMeters} m
+            {duplicates.length} Duplicate{duplicates.length !== 1 ? "s" : ""} within {radiusMeters} m
           </span>
         )}
       </div>
@@ -392,13 +392,13 @@ export default function OsmVerificationPanel({
               <div className="h-4 w-1/2 animate-pulse rounded bg-[#eef3ef]" />
             </div>
           ) : osm ? (
-            <div className="space-y-2 text-sm text-[#31433b]">
-              <p className="font-medium leading-relaxed text-[#14382a]">
+            <div className="space-y-2 text-base text-[#31433b]">
+              <p className="font-medium leading-relaxed text-[black]">
                 {osm.displayName}
               </p>
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <div className="rounded-lg bg-[#D3D3D3] p-2">
-                  <span className="block text-[12px] uppercase text-[black]">
+                  <span className="block text-[15px] uppercase text-[black]">
                     OSM Locality
                   </span>
                   <span className="font-semibold">
@@ -406,7 +406,7 @@ export default function OsmVerificationPanel({
                   </span>
                 </div>
                 <div className="rounded-lg bg-[#D3D3D3] p-2">
-                  <span className="block text-[12px] uppercase text-[black]">
+                  <span className="block text-[15px] uppercase text-[black]">
                     OSM District / Country
                   </span>
                   <span className="font-semibold">
@@ -464,7 +464,7 @@ export default function OsmVerificationPanel({
           {hasCoords ? (
             <div ref={mapContainerRef} className="h-[220px] w-full" />
           ) : (
-            <div className="flex h-[220px] items-center justify-center text-xs text-[#6b7a72]">
+            <div className="flex h-[220px] items-center justify-center text-sm text-[#6b7a72]">
               <MapPinned className="mr-1.5 h-4 w-4" />
               Coordinates missing
             </div>

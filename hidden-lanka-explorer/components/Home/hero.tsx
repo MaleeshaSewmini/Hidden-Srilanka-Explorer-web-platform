@@ -102,6 +102,7 @@ useEffect(() => {
               <Search size={20} className="text-[#718078]" />
 
               <input
+                suppressHydrationWarning
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search hidden places..."
@@ -110,6 +111,7 @@ useEffect(() => {
             </div>
 
             <button
+              suppressHydrationWarning
               type="submit"
               className="rounded-2xl bg-[#c99a43] px-7 py-4 font-semibold text-[black] transition hover:bg-[#e1b45e]"
             >

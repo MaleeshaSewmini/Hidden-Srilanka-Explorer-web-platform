@@ -402,6 +402,7 @@ export default function RecommendationBot() {
       ======================================================== */}
       {!isOpen && (
         <button
+          suppressHydrationWarning
           type="button"
           onClick={() => setIsOpen(true)}
           aria-label="Open AI Travel Guide"

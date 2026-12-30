@@ -53,7 +53,7 @@ export default function StatsBar() {
     async function loadStats() {
       try {
         const supabase = createClient();
-        const [placesResult, districtsResult, photosResult, explorersResult] =
+        const [placesResult, districtsResult, photosResult, explorersResponse] =
           await Promise.all([
             supabase
               .from("places")
@@ -67,19 +67,32 @@ export default function StatsBar() {
               .from("place_photos")
               .select("id", { count: "exact", head: true })
               .in("status", ["approved", "published"]),
-            supabase
-              .from("profiles")
-              .select("id", { count: "exact", head: true }),
+            fetch("/api/stats/explorers", { cache: "no-store" }),
           ]);
 
         if (placesResult.error) throw placesResult.error;
         if (districtsResult.error) throw districtsResult.error;
         if (photosResult.error) throw photosResult.error;
-        if (explorersResult.error) throw explorersResult.error;
+        if (!explorersResponse.ok) {
+          throw new Error("The explorer count request failed.");
+        }
+
+        const explorerPayload: unknown = await explorersResponse.json();
+        if (
+          !explorerPayload ||
+          typeof explorerPayload !== "object" ||
+          !("count" in explorerPayload) ||
+          typeof explorerPayload.count !== "number" ||
+          !Number.isSafeInteger(explorerPayload.count) ||
+          explorerPayload.count < 0
+        ) {
+          throw new Error("The explorer count response was invalid.");
+        }
+        const explorerCount = explorerPayload.count;
+
         if (
           placesResult.count === null ||
-          photosResult.count === null ||
-          explorersResult.count === null
+          photosResult.count === null
         ) {
           throw new Error("A community statistic was missing from Supabase.");
         }
@@ -95,7 +108,7 @@ export default function StatsBar() {
             { value: placesResult.count, label: "Hidden Places" },
             { value: districtCount, label: "Districts Covered" },
             { value: photosResult.count, label: "Community Photos" },
-            { value: explorersResult.count, label: "Explorers" },
+            { value: explorerCount, label: "Explorers" },
           ]);
         }
       } catch (error) {

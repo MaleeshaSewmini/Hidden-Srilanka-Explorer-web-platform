@@ -292,6 +292,7 @@ export default function PlacesExplorer() {
               {TABS.map((item) => (
                 <button
                   key={item}
+                  suppressHydrationWarning
                   type="button"
                   aria-pressed={tab === item}
                   onClick={() => {

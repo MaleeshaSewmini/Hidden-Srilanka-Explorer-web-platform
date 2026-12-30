@@ -308,7 +308,7 @@ export default function CategoryExplorer() {
             <button type="button" className="ce-navbtn" onClick={() => by(-1)} disabled={!canPrev} aria-label="Previous categories">
               <ArrowLeft size={20} />
             </button>
-            <button type="button" className="ce-navbtn" onClick={() => by(1)} disabled={!canNext} aria-label="Next categories">
+            <button suppressHydrationWarning type="button" className="ce-navbtn" onClick={() => by(1)} disabled={!canNext} aria-label="Next categories">
               <ArrowRight size={20} />
             </button>
           </div>
