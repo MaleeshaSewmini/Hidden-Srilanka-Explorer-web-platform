@@ -126,7 +126,7 @@ export default function StatsBar() {
   }, []);
 
   return (
-    <section className="bg-[#292F38] text-white">
+    <section id="homepage-stats" className="bg-[#292F38] text-white">
       <div className="container-main mx-auto max-w-5xl grid grid-cols-2 divide-white/10 md:grid-cols-4 md:divide-x">
         {statsError ? (
           <p

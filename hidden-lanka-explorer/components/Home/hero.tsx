@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Search, Sparkles } from "lucide-react";
+import { ArrowDown, ArrowRight, Search } from "lucide-react";
 import { useState, useEffect } from "react";
 
 
@@ -140,6 +140,18 @@ useEffect(() => {
           </Link>
         </div>
       </div>
+      <a
+        href="#homepage-stats"
+        aria-label="Scroll down to community statistics"
+        className="absolute bottom-6 left-1/2 z-10 flex -translate-x-1/2 flex-col items-center gap-2 text-xs font-medium uppercase tracking-[0.2em] text-white/90 transition hover:text-[#f1cf88] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f1cf88]"
+      >
+        <span>Scroll to explore</span>
+        <ArrowDown
+          size={22}
+          aria-hidden="true"
+          className="animate-bounce motion-reduce:animate-none"
+        />
+      </a>
     </section>
   );
 }
