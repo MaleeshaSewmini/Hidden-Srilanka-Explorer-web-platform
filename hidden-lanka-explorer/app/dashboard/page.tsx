@@ -1144,16 +1144,16 @@ export default function AdminDashboardPage() {
                     className="rounded-xl border border-[#e6ebe7] bg-[#fafbfa] p-4"
                   >
                     <div className="mb-3 flex flex-wrap items-center gap-2">
-                      <span className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-[#31433b]">
+                      <span className="rounded-full bg-white px-2.5 py-1 text-base font-semibold text-[black]">
                         Name similarity: {Math.round(match.nameSimilarity * 100)}%
                       </span>
-                      <span className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-[#31433b]">
+                      <span className="rounded-full bg-white px-2.5 py-1 text-base font-semibold text-[black]">
                         {distanceLabel}
                       </span>
                       <span
-                        className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                        className={`rounded-full px-2.5 py-1 text-base font-semibold ${
                           match.sameCategory
-                            ? "bg-[#e3eee7] text-[#1e5a41]"
+                            ? "bg-[#e3eee7] text-[black]"
                             : "bg-white text-[#6b7a72]"
                         }`}
                       >
@@ -1162,7 +1162,7 @@ export default function AdminDashboardPage() {
                       <span
                         className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
                           match.sameDistrict
-                            ? "bg-[#e3eee7] text-[#1e5a41]"
+                            ? "bg-[#e3eee7] text-[black]"
                             : "bg-white text-[#6b7a72]"
                         }`}
                       >
@@ -1180,7 +1180,7 @@ export default function AdminDashboardPage() {
                             <p className="truncate text-sm font-semibold text-[#14382a]">
                               {place.name || "Untitled place"}
                             </p>
-                            <p className="mt-1 text-xs text-[#6b7a72]">
+                            <p className="mt-1 text-sm text-[black]">
                               {place.district || "Unknown district"} ·{" "}
                               {place.category || place.category_id || "Category not set"}
                             </p>
@@ -1189,9 +1189,9 @@ export default function AdminDashboardPage() {
                           <button
                             type="button"
                             onClick={() => openReview(place)}
-                            className="shrink-0 rounded-lg border border-[#d6ded8] px-3 py-1.5 text-xs font-semibold text-[#1e5a41] transition hover:bg-[#eef3ef]"
+                            className="shrink-0 rounded-lg border border-[#d6ded8] px-3 py-1.5 text-sm font-semibold text-[#14382a] transition hover:bg-[black] hover:text-white"
                           >
-                            Review place
+                            Review Place
                           </button>
                         </div>
                       ))}

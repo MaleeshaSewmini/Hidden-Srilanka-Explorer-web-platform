@@ -10,7 +10,7 @@ import NotificationBell from "@/components/notifications/notification-bell";
 const focus =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#546e7a]";
 const iconBtn = `flex h-10 w-10 items-center justify-center rounded-full text-[#37474f] transition-colors hover:bg-[#eceff1] ${focus}`;
-const addBtn = `items-center gap-1.5 rounded-full border border-[#b0bec5] px-4 py-2 text-sm font-bold text-[#263238] transition-colors hover:bg-[#eceff1] ${focus}`;
+const addBtn = `items-center gap-1.5 rounded-full border border-[#b0bec5] px-4 py-2 text-sm font-bold text-[#263238] transition-colors hover:bg-[#F0F0F0] ${focus}`;
 const signInBtn = `rounded-full bg-[#455a64] px-5 py-2 text-sm font-bold text-white transition-colors hover:bg-[#37474f] ${focus}`;
 
 export default function Navbar() {
