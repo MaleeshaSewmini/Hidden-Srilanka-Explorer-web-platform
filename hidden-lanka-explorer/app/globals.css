@@ -2,6 +2,10 @@
 
 
 :root {
+  --font-display: "Trebuchet MS", "Segoe UI", sans-serif;
+  --font-outfit: "Segoe UI", Arial, sans-serif;
+  --font-roboto: Arial, "Helvetica Neue", sans-serif;
+
   --forest: #42795d;
   --forest-light: #123b26;
   --forest-soft: #1c4b31;

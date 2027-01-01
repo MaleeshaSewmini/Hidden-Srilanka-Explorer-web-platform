@@ -3,7 +3,6 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Roboto } from "next/font/google";
 import { useEffect, useState, type FormEvent } from "react";
 
 import {
@@ -20,12 +19,6 @@ import PlaceCard from "@/components/places/place-card";
 import { PlaceDetail } from "@/components/places/place-detail-modal";
 import { createClient } from "@/lib/supabase/client";
 
-
-const roboto = Roboto({
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
-  display: "swap",
-});
 const CATEGORIES = [
   "All",
   "Nature",
@@ -309,7 +302,7 @@ export default function PlacesPage() {
       ===================================================== */}
 
      <section
-  className={`${roboto.className} relative isolate flex min-h-[640px] items-center overflow-hidden bg-[#102b20] text-white md:min-h-[700px]`}
+  className="font-roboto relative isolate flex min-h-[640px] items-center overflow-hidden bg-[#102b20] text-white md:min-h-[700px]"
 >
   <div className="absolute inset-0 -z-10" aria-hidden="true">
     {heroImages.map((image, index) => (

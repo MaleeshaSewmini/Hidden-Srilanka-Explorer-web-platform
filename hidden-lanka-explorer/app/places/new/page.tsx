@@ -128,7 +128,7 @@ function Section({
         </div>
         <div>
           <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
-          <p className="mt-0.5 text-sm text-slate-500">{subtitle}</p>
+          <p className="mt-0.5 text-base text-black">{subtitle}</p>
         </div>
       </div>
       {children}
@@ -155,7 +155,7 @@ function Field({
     <div className={full ? "sm:col-span-2" : ""}>
       <label
         htmlFor={htmlFor}
-        className="mb-1.5 flex items-center justify-between text-sm font-medium text-slate-700"
+        className="mb-1.5 flex items-center justify-between text-base font-medium text-black"
       >
         <span>
           {label}
@@ -241,7 +241,7 @@ export default function AddPlacePage() {
   // TRAVEL
   // =====================================================
 
-  const [transport, setTransport] = useState("");
+  const [transport, setTransport] = useState<string[]>([]);
 
   const [roadCondition, setRoadCondition] = useState("Good");
 
@@ -331,6 +331,14 @@ export default function AddPlacePage() {
       current.includes(activity)
         ? current.filter((item) => item !== activity)
         : [...current, activity]
+    );
+  }
+
+  function handleTransportChange(mode: string) {
+    setTransport((current) =>
+      current.includes(mode)
+        ? current.filter((item) => item !== mode)
+        : [...current, mode]
     );
   }
 
@@ -606,7 +614,7 @@ export default function AddPlacePage() {
 
         accessibility: accessibility.trim() || null,
 
-        transport: transport || null,
+        transport: transport.length ? transport.join(", ") : null,
 
         road_condition: roadCondition || null,
 
@@ -730,7 +738,7 @@ export default function AddPlacePage() {
 
     setAccessibility("");
 
-    setTransport("");
+    setTransport([]);
 
     setRoadCondition("Good");
 
@@ -993,7 +1001,7 @@ export default function AddPlacePage() {
 
               {latitude !== null && longitude !== null && (
                 <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-sky-50 px-3.5 py-1.5 text-sm font-medium text-sky-800">
-                  <span aria-hidden>✓</span> Location selected
+                  <span aria-hidden>✓</span> Location Selected
                 </div>
               )}
             </Section>
@@ -1003,7 +1011,7 @@ export default function AddPlacePage() {
               id="visit"
               icon="🌿"
               tint="bg-violet-50"
-              title="Visit details"
+              title="Visit Details"
               subtitle="Help travelers plan their visit."
             >
               <div className="grid gap-5 sm:grid-cols-2">
@@ -1071,21 +1079,7 @@ export default function AddPlacePage() {
                   />
                 </Field>
 
-                <Field
-                  htmlFor="distanceFromColombo"
-                  label="Distance from Colombo (km)"
-                >
-                  <input
-                    id="distanceFromColombo"
-                    type="number"
-                    min="0"
-                    step="0.1"
-                    value={distanceFromColombo}
-                    onChange={(e) => setDistanceFromColombo(e.target.value)}
-                    placeholder="e.g. 180"
-                    className={inputClass}
-                  />
-                </Field>
+                
 
                 <Field htmlFor="accessibility" label="Accessibility">
                   <input
@@ -1105,27 +1099,40 @@ export default function AddPlacePage() {
               icon="🚗"
               tint="bg-sky-50"
               title="Getting there"
-              subtitle="Give visitors useful transportation information."
+              subtitle="Select all transportation modes visitors can use."
             >
               <div className="grid gap-5 sm:grid-cols-2">
-                <Field htmlFor="transport" label="Transport">
-                  <select
-                    id="transport"
-                    value={transport}
-                    onChange={(e) => setTransport(e.target.value)}
-                    className={inputClass}
-                  >
-                    <option value="">Select Transport</option>
+                <fieldset className="sm:col-span-2">
+                  <legend className="mb-2 text-base font-medium text-slate-700">
+                    Transportation Modes
+                  </legend>
+                  <div className="flex flex-wrap gap-2.5">
+                    {TRANSPORT_OPTIONS.map((mode) => {
+                      const selected = transport.includes(mode);
 
-                    {TRANSPORT_OPTIONS.map((item) => (
-                      <option key={item} value={item}>
-                        {item}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
+                      return (
+                        <button
+                          key={mode}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => handleTransportChange(mode)}
+                          className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-100 ${
+                            selected
+                              ? "border-indigo-600 bg-indigo-600 text-white shadow-sm"
+                              : "border-slate-200 bg-white text-slate-600 hover:border-indigo-300 hover:text-indigo-700"
+                          }`}
+                        >
+                          <span aria-hidden="true" className="text-xs">
+                            {selected ? "✓" : "+"}
+                          </span>
+                          {mode}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </fieldset>
 
-                <Field htmlFor="roadCondition" label="Road condition">
+                <Field htmlFor="roadCondition" label="Road Condition">
                   <select
                     id="roadCondition"
                     value={roadCondition}

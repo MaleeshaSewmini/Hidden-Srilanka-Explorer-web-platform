@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import { Roboto } from "next/font/google";
 import { LocationPoint, PlaceRecord, TransportMode, Trip, TripPreference } from "@/lib/trip-planner/types";
 import { SRI_LANKA_HUBS } from "@/lib/trip-planner/distance";
 import { getRecommendedPlaces } from "@/lib/trip-planner/recommendations";
@@ -23,12 +22,6 @@ import {
   Clock,
   ChevronDown,
 } from "lucide-react";
-
-const roboto = Roboto({
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
-  display: "swap",
-});
 
 interface TripWizardModalProps {
   isOpen: boolean;
@@ -327,7 +320,7 @@ export default function TripWizardModal({
 
   return (
     <div
-      className={`${roboto.className} fixed inset-0 z-50 flex items-end justify-center bg-[#252A34]/60 sm:items-center sm:p-5`}
+      className="font-roboto fixed inset-0 z-50 flex items-end justify-center bg-[#252A34]/60 sm:items-center sm:p-5"
     >
       <div
         role="dialog"

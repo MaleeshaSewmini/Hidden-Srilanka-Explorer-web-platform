@@ -86,10 +86,8 @@ const SPINNER =
      components to the new neutral palette, until you edit those files directly.
 */
 const GLOBAL_CSS = String.raw`
-@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap');
-
 .tp-root, .tp-root * {
-  font-family: 'Roboto', sans-serif !important;
+  font-family: var(--font-roboto), sans-serif !important;
 }
 
 .tp-root :focus-visible {
