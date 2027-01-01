@@ -63,7 +63,7 @@ export default function Navbar() {
 
   return (
     <header
-      className={`sticky top-0 z-50 w-full border-b border-[#cfd8dc] font-Arial text-[black] text-base backdrop-blur-lg ${
+      className={`sticky top-0 z-50 w-full border-b border-[#cfd8dc] font-Arial text-[black] text-lg backdrop-blur-lg ${
         isHomePage ? "-mb-16 bg-white/75" : "bg-white/95"
       }`}
     >
@@ -85,6 +85,7 @@ export default function Navbar() {
                 href={l.href}
                 aria-current={isActive(l.href) ? "page" : undefined}
                 className={linkClass(l.href)}
+                style={{ fontFamily: "Arial" }}
               >
                 {l.label}
               </Link>
@@ -129,6 +130,7 @@ export default function Navbar() {
                 onClick={close}
                 aria-current={isActive(l.href) ? "page" : undefined}
                 className={linkClass(l.href)}
+                style={{ fontFamily: "Arial" }}
               >
                 {l.label}
               </Link>

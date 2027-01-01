@@ -7,6 +7,7 @@ import ReviewsSection from "@/components/Home/review-section";
 import Contributors from "@/components/Home/contributors";
 import Gallery from "@/components/Home/gallery";
 import TripPlanner from "@/components/Home/trip-planner";
+import FAQSection from "@/components/Home/faq-section";
 
 export default function HomePage() {
   return (
@@ -19,6 +20,7 @@ export default function HomePage() {
       <ReviewsSection />
       <Contributors />
       <Gallery />
+      <FAQSection />
       <TripPlanner />
     </>
   );

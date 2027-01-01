@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Syne, Plus_Jakarta_Sans, Roboto } from "next/font/google";
 
 import "leaflet/dist/leaflet.css";
 import "./globals.css";
@@ -11,20 +10,6 @@ import Breadcrumbs from "@/components/layout/breadcrumbs";
 import Footer from "@/components/layout/footer";
 import AccessibilityWidget from "@/components/ui/accessibility-widget";
 import RecommendationBot from "@/components/ai/recommendation-bot";
-
-const display = Syne({
-  subsets: ["latin"],
-  variable: "--font-display",
-});
-const outfit = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  variable: "--font-outfit",
-});
-const roboto = Roboto({
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
-  variable: "--font-roboto",
-});
 
 export const metadata: Metadata = {
   title: "CeylonTrail",
@@ -38,7 +23,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${display.variable} ${outfit.variable} ${roboto.variable}`}>
+    <html lang="en">
       <body>
         <TripProvider>
           <Preloader />
