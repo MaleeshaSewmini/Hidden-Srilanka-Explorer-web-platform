@@ -75,8 +75,16 @@ export async function POST(request: Request) {
   }
 
   const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  data: { user },
+  error: authError,
+} = await supabase.auth.getUser();
+
+if (authError || !user) {
+  return NextResponse.json(
+    { error: "Unauthorized. Please sign in to submit a place." },
+    { status: 401 }
+  );
+}
 
   const activities = Array.isArray(body.activities)
     ? body.activities
